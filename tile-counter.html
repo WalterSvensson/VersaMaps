@@ -12,16 +12,17 @@
     html, body, #map { height: 100%; margin: 0; }
     body { background: #0b1a2a; font: 14px/1.4 system-ui, sans-serif; }
     #panel {
-      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 230px;
+      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 260px;
       padding: 12px 14px; border-radius: 6px; background: #fff; color: #222;
       font-variant-numeric: tabular-nums;
     }
     #count { display: block; font-size: 48px; font-weight: 700; line-height: 1; }
     #log { margin: 10px 0; padding: 8px 0; border: solid #ddd; border-width: 1px 0; list-style: none; }
-    #log li { display: flex; justify-content: space-between; }
+    #log li, #tiles li { display: flex; justify-content: space-between; }
     #log li:first-child { font-weight: 700; }
     #tiles { height: 130px; margin: 4px 0 10px; padding: 0; overflow-y: auto; list-style: none; font-family: ui-monospace, monospace; font-size: 12px; }
     #panel label { display: block; margin-bottom: 8px; }
+    #panel p { margin: 10px 0 0; }
     #error { margin-top: 8px; color: #900; }
   </style>
 </head>
@@ -32,11 +33,12 @@
     <output id="count">0</output>
     map tiles loaded (<span id="size">0.0</span> MB)
     <ul id="log" aria-label="Tiles loaded by each of the latest map movements"></ul>
-    <div id="tiles-label">Tile coordinates (z/x/y)</div>
+    <div id="tiles-label">Tiles (z/x/y) with date and time</div>
     <ol id="tiles" aria-labelledby="tiles-label" tabindex="0"></ol>
     <label><input id="grid" type="checkbox" autocomplete="off"> Show tile borders</label>
     <button id="restart" type="button">Start again</button>
     <button id="download" type="button" disabled>Download CSV</button>
+    <p><a href="dashboard.html">Open the dashboard</a></p>
     <div id="error" role="alert" hidden>Some map tiles could not be loaded.</div>
   </div>
 
@@ -49,15 +51,23 @@
     // Each movement of the map is one action. The newest comes first.
     const actions = [{ name: 'First view', tiles: 0 }];
 
+    function createRow(...texts) {
+      const row = document.createElement('li');
+      row.append(...texts.map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+      return row;
+    }
+
     // Every counted tile, oldest first. The coordinates are the ones in the tile's URL.
     const tiles = [];
 
     function logTile(url, size) {
       const [z, x, y] = new URL(url).pathname.split('/').slice(-3);
-      tiles.push([new Date().toISOString(), z, x, y, size]);
-      element('tiles').prepend(Object.assign(document.createElement('li'), { textContent: `${z}/${x}/${y}` }));
+      const now = new Date();
+      tiles.push([now.toISOString(), z, x, y, size]);
+      const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      element('tiles').prepend(createRow(`${z}/${x}/${y}`, `${date} ${now.toLocaleTimeString('en-GB')}`));
       element('download').disabled = false;
-      // heatmap.html and dashboard.html read this log. It stays in this browser and survives a reload.
+      // dashboard.html reads this log. It stays in this browser and survives a reload.
       try {
         recordTile(z, x, y, size);
       } catch (error) {
@@ -75,13 +85,7 @@
     function render() {
       element('count').textContent = count;
       element('size').textContent = (bytes / 1e6).toFixed(1);
-      element('log').replaceChildren(...actions.map(({ name, tiles }) => {
-        const row = document.createElement('li');
-        for (const text of [name, `+${tiles}`]) {
-          row.append(Object.assign(document.createElement('span'), { textContent: text }));
-        }
-        return row;
-      }));
+      element('log').replaceChildren(...actions.map(({ name, tiles }) => createRow(name, `+${tiles}`)));
     }
 
     // All tile requests pass through this protocol and are counted once loaded.

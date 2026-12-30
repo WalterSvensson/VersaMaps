@@ -491,7 +491,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     element('delete').addEventListener('click', () => {
-      if (!confirm('Delete the log of all loaded tiles? This also empties the heatmap page.')) return;
+      if (!confirm('Delete the log of all loaded tiles?')) return;
       deleteLog();
       load();
     });

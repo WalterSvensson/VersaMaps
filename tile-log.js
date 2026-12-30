@@ -1,30 +1,22 @@
-// The log of loaded map tiles, shared by tile-counter.html, heatmap.html and dashboard.html.
+// The log of loaded map tiles, written by tile-counter.html and shown by dashboard.html.
 // It is kept in this browser (localStorage) and never sent anywhere.
-//   tile:z/x/y              how often a tile was loaded
 //   versamaps:log:<minute>  the tiles loaded in that minute (since 1970), as "z/x/y/bytes z/x/y/bytes ..."
-const COUNT_PREFIX = 'tile:';
-const TIME_PREFIX = 'versamaps:log:';
+const LOG_PREFIX = 'versamaps:log:';
+const OLD_PREFIX = 'tile:'; // counts without a time, saved by an earlier version
 const MINUTE = 60000;
 
 function recordTile(z, x, y, bytes) {
-  const countKey = `${COUNT_PREFIX}${z}/${x}/${y}`;
-  const timeKey = TIME_PREFIX + Math.floor(Date.now() / MINUTE);
-  const earlier = localStorage.getItem(timeKey);
-  localStorage.setItem(countKey, Number(localStorage.getItem(countKey)) + 1);
-  localStorage.setItem(timeKey, `${earlier ? `${earlier} ` : ''}${z}/${x}/${y}/${bytes}`);
+  const key = LOG_PREFIX + Math.floor(Date.now() / MINUTE);
+  const earlier = localStorage.getItem(key);
+  localStorage.setItem(key, `${earlier ? `${earlier} ` : ''}${z}/${x}/${y}/${bytes}`);
 }
 
 const logKeys = (prefix) => Object.keys(localStorage).filter((key) => key.startsWith(prefix));
 
-// Map of "z/x/y" to the number of loads, over all time.
-function readCounts() {
-  return new Map(logKeys(COUNT_PREFIX).map((key) => [key.slice(COUNT_PREFIX.length), Number(localStorage.getItem(key))]));
-}
-
 // List of { time, tile, zoom, bytes }, oldest first. The time is exact to the minute.
 function readEvents() {
-  return logKeys(TIME_PREFIX)
-    .map((key) => [Number(key.slice(TIME_PREFIX.length)) * MINUTE, localStorage.getItem(key)])
+  return logKeys(LOG_PREFIX)
+    .map((key) => [Number(key.slice(LOG_PREFIX.length)) * MINUTE, localStorage.getItem(key)])
     .sort(([a], [b]) => a - b)
     .flatMap(([time, entries]) => entries.split(' ').map((entry) => {
       const [z, x, y, bytes] = entry.split('/');
@@ -33,7 +25,7 @@ function readEvents() {
 }
 
 function deleteLog() {
-  for (const key of [...logKeys(COUNT_PREFIX), ...logKeys(TIME_PREFIX)]) localStorage.removeItem(key);
+  for (const key of [...logKeys(LOG_PREFIX), ...logKeys(OLD_PREFIX)]) localStorage.removeItem(key);
 }
 
 // Calls back when a tile counter in another tab has logged tiles.
