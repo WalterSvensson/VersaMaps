@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kachelzähler</title>
+  <title>Tile counter</title>
   <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
   <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
   <style>
@@ -27,11 +27,11 @@
 
   <div id="panel">
     <output id="count">0</output>
-    Kacheln geladen (<span id="size">0,0</span> MB)
-    <ul id="log" aria-label="Geladene Kacheln der letzten Kartenbewegungen"></ul>
-    <label><input id="grid" type="checkbox" autocomplete="off"> Kachelgrenzen anzeigen</label>
-    <button id="restart" type="button">Neu starten</button>
-    <div id="error" role="alert" hidden>Einige Kacheln konnten nicht geladen werden.</div>
+    map tiles loaded (<span id="size">0.0</span> MB)
+    <ul id="log" aria-label="Tiles loaded by each of the latest map movements"></ul>
+    <label><input id="grid" type="checkbox" autocomplete="off"> Show tile borders</label>
+    <button id="restart" type="button">Start again</button>
+    <div id="error" role="alert" hidden>Some map tiles could not be loaded.</div>
   </div>
 
   <script>
@@ -40,12 +40,12 @@
 
     let count = 0;
     let bytes = 0;
-    // Jede Kartenbewegung ist eine Aktion, die neueste steht vorn.
-    const actions = [{ name: 'Erste Ansicht', tiles: 0 }];
+    // Each movement of the map is one action. The newest comes first.
+    const actions = [{ name: 'First view', tiles: 0 }];
 
     function render() {
       element('count').textContent = count;
-      element('size').textContent = (bytes / 1e6).toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      element('size').textContent = (bytes / 1e6).toFixed(1);
       element('log').replaceChildren(...actions.map(({ name, tiles }) => {
         const row = document.createElement('li');
         for (const text of [name, `+${tiles}`]) {
@@ -55,14 +55,14 @@
       }));
     }
 
-    // Alle Kachelanfragen laufen über dieses Protokoll und werden nach dem Laden gezählt.
-    // Kacheln, die MapLibre noch im Speicher hat, werden nicht erneut angefragt und nicht gezählt.
+    // All tile requests pass through this protocol and are counted once loaded.
+    // Tiles that MapLibre still has in memory are not requested again and not counted.
     maplibregl.addProtocol('counted', async ({ url }, abortController) => {
       const action = actions[0];
       const response = await fetch(url.replace('counted://', 'https://'), { signal: abortController.signal });
       if (!response.ok) {
-        // Mit Status 404 zeigt MapLibre stattdessen die gröbere Kachel an.
-        throw Object.assign(new Error(`Kachelanfrage fehlgeschlagen: ${response.status}`), { status: response.status });
+        // With status 404, MapLibre shows the coarser tile instead.
+        throw Object.assign(new Error(`Tile request failed: ${response.status}`), { status: response.status });
       }
       const data = await response.arrayBuffer();
       count++;
@@ -74,7 +74,7 @@
 
     const map = new maplibregl.Map({
       container: 'map',
-      center: [10, 50], // Längengrad, Breitengrad
+      center: [10, 50], // longitude, latitude
       zoom: 4,
       style: {
         version: 8,
@@ -95,14 +95,14 @@
     let startZoom;
     map.on('movestart', () => {
       startZoom = map.getZoom();
-      actions.unshift({ name: 'Verschieben', tiles: 0 });
+      actions.unshift({ name: 'Move', tiles: 0 });
       actions.length = Math.min(actions.length, LOG_LENGTH);
       render();
     });
     map.on('move', () => {
       const change = map.getZoom() - startZoom;
       if (Math.abs(change) < 0.01) return;
-      actions[0].name = change > 0 ? 'Hineinzoomen' : 'Herauszoomen';
+      actions[0].name = change > 0 ? 'Zoom in' : 'Zoom out';
       render();
     });
     map.on('error', (event) => {

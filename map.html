@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Karte</title>
+  <title>Map</title>
   <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
   <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
   <style>
@@ -16,7 +16,7 @@
     const map = new maplibregl.Map({
       container: 'map',
       style: 'https://tiles.versatiles.org/assets/styles/colorful/style.json',
-      center: [10.4, 51.2], // Längengrad, Breitengrad (Deutschland)
+      center: [10.4, 51.2], // longitude, latitude (Germany)
       zoom: 5
     });
     map.addControl(new maplibregl.NavigationControl());
