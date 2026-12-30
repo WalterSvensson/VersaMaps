@@ -12,13 +12,13 @@
     html, body, #map { height: 100%; margin: 0; }
     body { background: #0b1a2a; font: 14px/1.4 system-ui, sans-serif; }
     #panel {
-      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 260px;
+      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 230px;
       padding: 12px 14px; border-radius: 6px; background: #fff; color: #222;
       font-variant-numeric: tabular-nums;
     }
     #count { display: block; font-size: 48px; font-weight: 700; line-height: 1; }
     #log { margin: 10px 0; padding: 8px 0; border: solid #ddd; border-width: 1px 0; list-style: none; }
-    #log li, #tiles li { display: flex; justify-content: space-between; }
+    #log li { display: flex; justify-content: space-between; }
     #log li:first-child { font-weight: 700; }
     #tiles { height: 130px; margin: 4px 0 10px; padding: 0; overflow-y: auto; list-style: none; font-family: ui-monospace, monospace; font-size: 12px; }
     #panel label { display: block; margin-bottom: 8px; }
@@ -33,7 +33,7 @@
     <output id="count">0</output>
     map tiles loaded (<span id="size">0.0</span> MB)
     <ul id="log" aria-label="Tiles loaded by each of the latest map movements"></ul>
-    <div id="tiles-label">Tiles (z/x/y) with date and time</div>
+    <div id="tiles-label">Tile coordinates (z/x/y)</div>
     <ol id="tiles" aria-labelledby="tiles-label" tabindex="0"></ol>
     <label><input id="grid" type="checkbox" autocomplete="off"> Show tile borders</label>
     <button id="restart" type="button">Start again</button>
@@ -62,10 +62,8 @@
 
     function logTile(url, size) {
       const [z, x, y] = new URL(url).pathname.split('/').slice(-3);
-      const now = new Date();
-      tiles.push([now.toISOString(), z, x, y, size]);
-      const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      element('tiles').prepend(createRow(`${z}/${x}/${y}`, `${date} ${now.toLocaleTimeString('en-GB')}`));
+      tiles.push([new Date().toISOString(), z, x, y, size]);
+      element('tiles').prepend(createRow(`${z}/${x}/${y}`));
       element('download').disabled = false;
       // dashboard.html reads this log. It stays in this browser and survives a reload.
       try {
