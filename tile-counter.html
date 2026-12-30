@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kachelzähler</title>
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
+  <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    body { background: #0b1a2a; font: 14px/1.4 system-ui, sans-serif; }
+    #panel {
+      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 230px;
+      padding: 12px 14px; border-radius: 6px; background: #fff; color: #222;
+      font-variant-numeric: tabular-nums;
+    }
+    #count { display: block; font-size: 48px; font-weight: 700; line-height: 1; }
+    #log { margin: 10px 0; padding: 8px 0; border: solid #ddd; border-width: 1px 0; list-style: none; }
+    #log li { display: flex; justify-content: space-between; }
+    #log li:first-child { font-weight: 700; }
+    #panel label { display: block; margin-bottom: 8px; }
+    #error { margin-top: 8px; color: #900; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="panel">
+    <output id="count">0</output>
+    Kacheln geladen (<span id="size">0,0</span> MB)
+    <ul id="log" aria-label="Geladene Kacheln der letzten Kartenbewegungen"></ul>
+    <label><input id="grid" type="checkbox" autocomplete="off"> Kachelgrenzen anzeigen</label>
+    <button id="restart" type="button">Neu starten</button>
+    <div id="error" role="alert" hidden>Einige Kacheln konnten nicht geladen werden.</div>
+  </div>
+
+  <script>
+    const LOG_LENGTH = 5;
+    const element = (id) => document.getElementById(id);
+
+    let count = 0;
+    let bytes = 0;
+    // Jede Kartenbewegung ist eine Aktion, die neueste steht vorn.
+    const actions = [{ name: 'Erste Ansicht', tiles: 0 }];
+
+    function render() {
+      element('count').textContent = count;
+      element('size').textContent = (bytes / 1e6).toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      element('log').replaceChildren(...actions.map(({ name, tiles }) => {
+        const row = document.createElement('li');
+        for (const text of [name, `+${tiles}`]) {
+          row.append(Object.assign(document.createElement('span'), { textContent: text }));
+        }
+        return row;
+      }));
+    }
+
+    // Alle Kachelanfragen laufen über dieses Protokoll und werden nach dem Laden gezählt.
+    // Kacheln, die MapLibre noch im Speicher hat, werden nicht erneut angefragt und nicht gezählt.
+    maplibregl.addProtocol('counted', async ({ url }, abortController) => {
+      const action = actions[0];
+      const response = await fetch(url.replace('counted://', 'https://'), { signal: abortController.signal });
+      if (!response.ok) {
+        // Mit Status 404 zeigt MapLibre stattdessen die gröbere Kachel an.
+        throw Object.assign(new Error(`Kachelanfrage fehlgeschlagen: ${response.status}`), { status: response.status });
+      }
+      const data = await response.arrayBuffer();
+      count++;
+      bytes += data.byteLength;
+      action.tiles++;
+      render();
+      return { data };
+    });
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      center: [10, 50], // Längengrad, Breitengrad
+      zoom: 4,
+      style: {
+        version: 8,
+        sources: {
+          satellite: {
+            type: 'raster',
+            tiles: ['counted://tiles.versatiles.org/tiles/satellite-raster/{z}/{x}/{y}'],
+            tileSize: 512,
+            maxzoom: 19,
+            attribution: '<a href="https://versatiles.org/sources/">VersaTiles sources</a>'
+          }
+        },
+        layers: [{ id: 'satellite', type: 'raster', source: 'satellite' }]
+      }
+    });
+    map.addControl(new maplibregl.NavigationControl());
+
+    let startZoom;
+    map.on('movestart', () => {
+      startZoom = map.getZoom();
+      actions.unshift({ name: 'Verschieben', tiles: 0 });
+      actions.length = Math.min(actions.length, LOG_LENGTH);
+      render();
+    });
+    map.on('move', () => {
+      const change = map.getZoom() - startZoom;
+      if (Math.abs(change) < 0.01) return;
+      actions[0].name = change > 0 ? 'Hineinzoomen' : 'Herauszoomen';
+      render();
+    });
+    map.on('error', (event) => {
+      console.error(event.error);
+      element('error').hidden = false;
+    });
+
+    element('grid').addEventListener('change', (event) => { map.showTileBoundaries = event.target.checked; });
+    element('restart').addEventListener('click', () => location.reload());
+    render();
+  </script>
+</body>
+</html>
