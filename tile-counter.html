@@ -7,6 +7,7 @@
   <title>Tile counter</title>
   <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
   <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
+  <script src="tile-log.js"></script>
   <style>
     html, body, #map { height: 100%; margin: 0; }
     body { background: #0b1a2a; font: 14px/1.4 system-ui, sans-serif; }
@@ -56,12 +57,11 @@
       tiles.push([new Date().toISOString(), z, x, y, size]);
       element('tiles').prepend(Object.assign(document.createElement('li'), { textContent: `${z}/${x}/${y}` }));
       element('download').disabled = false;
-      // heatmap.html reads these counts. They stay in this browser and survive a reload.
+      // heatmap.html and dashboard.html read this log. It stays in this browser and survives a reload.
       try {
-        const key = `tile:${z}/${x}/${y}`;
-        localStorage.setItem(key, Number(localStorage.getItem(key)) + 1);
+        recordTile(z, x, y, size);
       } catch (error) {
-        console.warn('The tile was not saved for the heatmap', error);
+        console.warn('The tile was not saved in the log', error);
       }
     }
 

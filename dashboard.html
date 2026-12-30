@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard – VersaMaps</title>
+  <meta name="description" content="When and where map tiles were loaded">
+  <link rel="icon" type="image/svg+xml" href="versatiles.svg">
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
+  <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
+  <script src="tile-log.js"></script>
+  <!-- Design and logo from https://github.com/versatiles-org/versatiles-website -->
+  <style>
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #1b1b1f; color: #ccc; color-scheme: dark; font: 400 16px/1.3 sans-serif; font-variant-numeric: tabular-nums; }
+    a { color: inherit; text-decoration-thickness: 1px; }
+    a:hover { color: #fff; }
+    :focus-visible { outline: 2px solid #9d35ff; outline-offset: 2px; }
+
+    header {
+      display: flex; align-items: center; gap: 0.75rem; height: 63px; padding: 0 max(16px, min(32px, 2vw));
+      border: solid; border-width: 0 0 1px;
+      border-image: linear-gradient(60deg, #6b0075, #9d35ff 40%, #93a813 65%, #005034) 1;
+    }
+    header a { display: flex; align-items: center; gap: 0.75rem; color: #fff; font-size: 1.1rem; text-decoration: none; }
+    header img { display: block; height: 40px; }
+    header button { margin-left: auto; }
+
+    #layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); }
+    #menu { padding: 1.5rem 0.75rem; }
+    #menu p { margin: 1.5rem 0.75rem 0.5rem; color: #999; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    #menu p:first-child { margin-top: 0; }
+    #menu a { display: block; padding: 0.55rem 0.75rem; border-radius: 6px; text-decoration: none; }
+    #menu a:hover { background: #26262b; }
+    #menu a[aria-current] { background: #34343b; color: #fff; }
+    #menu .soon { color: #999; }
+
+    main { box-sizing: border-box; width: 100%; max-width: 70rem; padding: 1.5rem max(16px, min(32px, 2vw)) 4rem; }
+    h1 { margin: 0 0 1.25rem; color: #fff; font-size: 2rem; font-weight: 400; }
+    h2 { margin: 0 0 1rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
+    .note { margin: 0; color: #aaa; font-size: 0.875rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .grid.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+    .card { box-sizing: border-box; min-width: 0; padding: 1.25rem; border-radius: 8px; background: #26262b; }
+    section > .card { margin-bottom: 1rem; }
+    .value { display: block; margin: 0.25rem 0; color: #fff; font-size: 1.75rem; font-weight: 600; }
+    .bar { height: 6px; margin: 0.5rem 0; border-radius: 3px; background: #4a4a52; }
+    .bar div { min-width: 3px; height: 100%; border-radius: 3px; background: #9d35ff; }
+
+    button { padding: 0.5rem 0.9rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; font-size: 0.9rem; cursor: pointer; }
+    button:hover:enabled { border-color: #999; }
+    button:disabled { border-color: #444; color: #888; cursor: not-allowed; }
+    #message { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-bottom: 1rem; border-left: 4px solid #93a813; }
+    #message p { flex: 1 1 18rem; margin: 0; }
+
+    .chart { display: flex; align-items: flex-end; height: 150px; border-top: 1px solid #44444b; border-bottom: 1px solid #666; }
+    .chart > div { flex: 1; display: flex; align-items: flex-end; height: 100%; padding: 0 1px; }
+    .chart > div:hover { background: #ffffff14; }
+    .chart i { display: block; width: 100%; max-width: 24px; margin: 0 auto; border-radius: 4px 4px 0 0; background: #9d35ff; }
+    .max, .axis { display: flex; justify-content: space-between; color: #aaa; font-size: 0.8rem; }
+    .max { margin-bottom: 0.25rem; }
+    .axis { margin-top: 0.35rem; }
+    #tooltip { position: fixed; z-index: 5; padding: 0.35rem 0.6rem; border-radius: 4px; background: #fff; color: #222; font-size: 0.85rem; white-space: nowrap; pointer-events: none; }
+
+    #heatmap { height: min(60vh, 520px); border-radius: 6px; background: #f5f5f5; color: #222; color-scheme: light; }
+    #timeline { --thumb: 26px; margin: 1.25rem 0 0.5rem; }
+    #timeline .chart { height: 70px; margin: 0 calc(var(--thumb) / 2); border-top: 0; }
+    #timeline .chart i { max-width: none; border-radius: 2px 2px 0 0; }
+    #timeline .off i { background: #55555e; }
+    #range { position: relative; height: 40px; }
+    #range::before { content: ''; position: absolute; top: 17px; right: 0; left: 0; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #4a4a52 var(--from), #9d35ff var(--from) var(--to), #4a4a52 var(--to)); }
+    #range input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
+    #range input:focus { outline: none; }
+    #range input::-webkit-slider-runnable-track { background: none; }
+    #range input::-moz-range-track { background: none; }
+    #range input::-webkit-slider-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; -webkit-appearance: none; }
+    #range input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; }
+    #range input:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 1px; }
+    #range input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 1px; }
+    #selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    #selection strong { color: #fff; }
+    #legend { width: 14rem; max-width: 100%; margin-bottom: 1rem; font-size: 0.85rem; }
+    #ramp { height: 10px; margin: 0.3rem 0; border-radius: 3px; }
+
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.55rem 0.5rem; border-bottom: 1px solid #44444b; text-align: left; white-space: nowrap; }
+    th { color: #aaa; font-size: 0.85rem; font-weight: 400; }
+    .number { text-align: right; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+
+    /* Parts of the customer area that do not work yet */
+    .placeholder h1::after { content: 'Coming soon'; margin-left: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 1rem; background: #44444b; color: #ddd; font-size: 0.8rem; vertical-align: middle; }
+    .placeholder fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .placeholder .card { background: #222226; color: #8c8c92; }
+    .placeholder .card h2, .placeholder .card .value, .placeholder .card th { color: #8c8c92; }
+    .placeholder label { display: block; margin-bottom: 0.9rem; font-size: 0.9rem; }
+    .placeholder input { display: block; box-sizing: border-box; width: 100%; margin-top: 0.3rem; padding: 0.55rem; border: 1px solid #3c3c42; border-radius: 6px; background: #1f1f23; color: #8c8c92; font: inherit; cursor: not-allowed; }
+    .style { height: 90px; margin-bottom: 0.75rem; border-radius: 6px; filter: grayscale(1); opacity: 0.6; }
+
+    footer { padding: 2rem; border-top: 1px solid #444; color: #999; font-size: 0.85rem; text-align: center; }
+
+    @media (max-width: 48rem) {
+      #layout { grid-template-columns: minmax(0, 1fr); }
+      #menu { display: flex; gap: 0.25rem; overflow-x: auto; padding: 0.75rem 16px; border-bottom: 1px solid #333; }
+      #menu p { display: none; }
+      #menu a { flex: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="versamaps.html"><img src="versatiles.svg" alt=""> VersaMaps</a>
+    <button type="button" disabled title="Coming soon">Sign in</button>
+  </header>
+
+  <div id="layout">
+    <nav id="menu" aria-label="Dashboard">
+      <p>Usage</p>
+      <a href="#overview">Overview</a>
+      <a href="#analysis">Analysis</a>
+      <a href="#log">Log</a>
+      <p>Coming soon</p>
+      <a class="soon" href="#keys">API keys</a>
+      <a class="soon" href="#styles">Map styles</a>
+      <a class="soon" href="#plan">Plan</a>
+      <a class="soon" href="#billing">Billing</a>
+      <a class="soon" href="#account">Account</a>
+      <a class="soon" href="#team">Team</a>
+    </nav>
+
+    <main>
+      <div id="message" class="card" role="status">
+        <p></p>
+        <button id="example" type="button"></button>
+      </div>
+
+      <section id="overview">
+        <h1>Overview</h1>
+        <div class="grid">
+          <div class="card">Tiles this month <span class="value" id="month"></span>
+            <div class="bar"><div id="quota"></div></div>
+            <p class="note" id="quota-text"></p></div>
+          <div class="card">Tiles today <span class="value" id="today"></span><p class="note" id="yesterday"></p></div>
+          <div class="card">Data this month <span class="value" id="data"></span><p class="note" id="average"></p></div>
+          <div class="card">Last tile loaded <span class="value" id="last-time"></span><p class="note" id="last-date"></p></div>
+        </div>
+        <div class="card"><h2>Tiles per day, last 30 days</h2><div id="days"></div></div>
+        <div class="grid wide">
+          <div class="card"><h2>Tiles by time of day, last 30 days</h2><div id="hours"></div></div>
+          <div class="card"><h2>Tiles by zoom level, last 30 days</h2><div id="zooms"></div></div>
+        </div>
+        <p class="note">Times are in your local time zone.</p>
+      </section>
+
+      <section id="analysis" hidden>
+        <h1>Analysis</h1>
+        <div class="card">
+          <h2>Where tiles were loaded</h2>
+          <div id="legend">
+            How often a place was loaded
+            <div id="ramp"></div>
+            <div class="axis"><span>1×</span><span id="legend-max"></span></div>
+          </div>
+          <div id="heatmap"></div>
+          <div id="timeline">
+            <div class="chart" id="bins" role="img" aria-label="Tiles loaded over time"></div>
+            <div id="range">
+              <input id="from" type="range" min="0" aria-label="Start of the time range">
+              <input id="to" type="range" min="0" aria-label="End of the time range">
+            </div>
+          </div>
+          <div id="selection">
+            <span><strong id="period"></strong><br><span id="period-tiles"></span></span>
+            <button id="all" type="button">Show all</button>
+          </div>
+        </div>
+        <p class="note">Drag the two handles to choose a time range.</p>
+      </section>
+
+      <section id="log" hidden>
+        <h1>Log</h1>
+        <div class="actions">
+          <button id="download" type="button">Download CSV</button>
+          <button id="delete" type="button">Delete log</button>
+        </div>
+        <div class="card scroll">
+          <h2 id="log-title"></h2>
+          <table>
+            <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Tile (z/x/y)</th><th scope="col" class="number">Size</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="keys" class="placeholder" hidden>
+        <h1>API keys</h1>
+        <fieldset disabled>
+          <div class="card scroll">
+            <h2>Your keys</h2>
+            <table>
+              <thead><tr><th scope="col">Key</th><th scope="col">Description</th><th scope="col">Created</th><th scope="col"></th></tr></thead>
+              <tbody><tr><td>••••••••••••</td><td>Website</td><td>–</td><td class="number"><button type="button">Edit</button> <button type="button">Revoke</button></td></tr></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h2>New key</h2>
+            <label>Description <input type="text" placeholder="My website"></label>
+            <label>Allowed websites <input type="text" placeholder="https://www.example.com"></label>
+            <button type="button">Create key</button>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="styles" class="placeholder" hidden>
+        <h1>Map styles</h1>
+        <fieldset disabled>
+          <div class="grid">
+            <div class="card"><div class="style" style="background: linear-gradient(135deg, #f9f4ee, #beddf3)"></div><h2>Colorful</h2><button type="button">Use style</button></div>
+            <div class="card"><div class="style" style="background: linear-gradient(135deg, #f5f5f5, #c4c4c4)"></div><h2>Gray</h2><button type="button">Use style</button></div>
+            <div class="card"><div class="style" style="background: linear-gradient(135deg, #2f4a2c, #16243d)"></div><h2>Satellite</h2><button type="button">Use style</button></div>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="plan" class="placeholder" hidden>
+        <h1>Plan</h1>
+        <fieldset disabled>
+          <div class="grid">
+            <div class="card"><h2>VersaFree</h2><button type="button">Current plan</button></div>
+            <div class="card"><h2>VersaCore</h2><button type="button">Choose plan</button></div>
+            <div class="card"><h2>VersaBlack</h2><button type="button">Choose plan</button></div>
+            <div class="card"><h2>VersaCare</h2><button type="button">Apply</button></div>
+          </div>
+          <div class="card">
+            <h2>Spending cap</h2>
+            <label>Highest amount per month <input type="text" placeholder="€20"></label>
+            <button type="button">Save</button>
+          </div>
+        </fieldset>
+        <p class="note">Prices are on the <a href="pricing.html">pricing page</a>.</p>
+      </section>
+
+      <section id="billing" class="placeholder" hidden>
+        <h1>Billing</h1>
+        <fieldset disabled>
+          <div class="grid wide">
+            <div class="card">
+              <h2>Credit card</h2>
+              <label>Card number <input type="text" placeholder="1234 1234 1234 1234" autocomplete="off"></label>
+              <label>Expiry date <input type="text" placeholder="MM / YY" autocomplete="off"></label>
+              <label>Security code <input type="text" placeholder="CVC" autocomplete="off"></label>
+              <button type="button">Add card</button>
+            </div>
+            <div class="card">
+              <h2>Invoice address</h2>
+              <label>Organisation <input type="text"></label>
+              <label>Address <input type="text"></label>
+              <label>Country <input type="text"></label>
+              <label>EU VAT ID <input type="text"></label>
+              <button type="button">Save</button>
+            </div>
+          </div>
+          <div class="card"><h2>Invoices</h2>No invoices yet</div>
+        </fieldset>
+      </section>
+
+      <section id="account" class="placeholder" hidden>
+        <h1>Account</h1>
+        <fieldset disabled>
+          <div class="grid wide">
+            <div class="card">
+              <h2>Sign in</h2>
+              <label>Email <input type="text" placeholder="name@example.com" autocomplete="off"></label>
+              <label>Password <input type="text" placeholder="••••••••••••" autocomplete="off"></label>
+              <button type="button">Sign in</button> <button type="button">Create account</button>
+            </div>
+            <div class="card">
+              <h2>Profile</h2>
+              <label>Name <input type="text" placeholder="Your name" autocomplete="off"></label>
+              <label>Email <input type="text" placeholder="name@example.com" autocomplete="off"></label>
+              <button type="button">Save</button>
+            </div>
+            <div class="card">
+              <h2>Change password</h2>
+              <label>Current password <input type="text" autocomplete="off"></label>
+              <label>New password <input type="text" autocomplete="off"></label>
+              <button type="button">Change password</button>
+            </div>
+            <div class="card"><h2>Close account</h2><button type="button">Close account</button></div>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="team" class="placeholder" hidden>
+        <h1>Team</h1>
+        <fieldset disabled>
+          <div class="card">
+            <h2>Invite someone</h2>
+            <label>Email <input type="text" placeholder="colleague@example.com" autocomplete="off"></label>
+            <button type="button">Send invitation</button>
+          </div>
+        </fieldset>
+      </section>
+    </main>
+  </div>
+
+  <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
+  <div id="tooltip" hidden></div>
+
+  <script>
+    const FREE_TILES = 100000; // per month, see pricing.html
+    const LOG_ROWS = 100;
+    const HOUR = 60 * MINUTE;
+    const DAY = 24 * HOUR;
+    const BIN_SIZES = [1, 2, 5, 10, 15, 30].map((n) => n * MINUTE).concat([1, 2, 3, 6, 12].map((n) => n * HOUR), DAY);
+    const MAX_BINS = 60;
+
+    const element = (id) => document.getElementById(id);
+    const setText = (id, text) => { element(id).textContent = text; };
+    const number = (value) => value.toLocaleString('en');
+    const tiles = (count) => `${number(count)} ${count === 1 ? 'tile' : 'tiles'}`;
+    const megabytes = (bytes) => `${(bytes / 1e6).toLocaleString('en', { maximumFractionDigits: 1 })} MB`;
+    const dateText = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const dayText = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const timeText = (time) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    // Midnight, some days before today
+    const midnight = (daysAgo = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo).getTime(); };
+
+    let events = [];
+    let example = false;
+
+    // ---- Bar charts ----
+
+    // Each bar is { label, count }. Pointing at a bar shows both.
+    function drawBars(chart, bars) {
+      const max = Math.max(1, ...bars.map(({ count }) => count));
+      chart.replaceChildren(...bars.map(({ label, count }) => {
+        const slot = document.createElement('div');
+        const bar = document.createElement('i');
+        bar.style.height = `${count / max * 100}%`;
+        if (count) bar.style.minHeight = '2px';
+        slot.dataset.tip = `${label}: ${tiles(count)}`;
+        slot.append(bar);
+        return slot;
+      }));
+      return max;
+    }
+
+    function drawChart(id, name, bars, axis) {
+      const row = (className, texts) => {
+        const div = Object.assign(document.createElement('div'), { className });
+        div.append(...texts.map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+        return div;
+      };
+      const chart = Object.assign(document.createElement('div'), { className: 'chart', role: 'img' });
+      const max = drawBars(chart, bars);
+      const top = bars.reduce((best, bar) => bar.count > best.count ? bar : best, bars[0]);
+      chart.setAttribute('aria-label', `${name}. ${top.count ? `Most: ${top.label}, ${tiles(top.count)}` : 'No tiles'}`);
+      element(id).replaceChildren(row('max', [top.count ? number(max) : '0']), chart, row('axis', axis));
+    }
+
+    const tooltip = element('tooltip');
+    function showTooltip(event) {
+      const slot = event.target.closest?.('[data-tip]');
+      tooltip.hidden = !slot;
+      if (!slot) return;
+      tooltip.textContent = slot.dataset.tip;
+      const box = slot.getBoundingClientRect();
+      const left = box.left + box.width / 2 - tooltip.offsetWidth / 2;
+      tooltip.style.left = `${Math.max(4, Math.min(left, document.documentElement.clientWidth - tooltip.offsetWidth - 4))}px`;
+      tooltip.style.top = `${box.top - tooltip.offsetHeight - 4}px`;
+    }
+    document.addEventListener('pointerover', showTooltip);
+    document.addEventListener('pointerdown', showTooltip);
+    document.addEventListener('scroll', () => { tooltip.hidden = true; }, { passive: true });
+
+    // ---- Overview ----
+
+    function renderOverview() {
+      const today = midnight();
+      const now = new Date();
+      const month = events.filter(({ time }) => time >= new Date(now.getFullYear(), now.getMonth(), 1).getTime());
+      const bytes = month.reduce((sum, event) => sum + event.bytes, 0);
+      const last = events.at(-1);
+
+      setText('month', number(month.length));
+      element('quota').style.width = `${Math.min(100, month.length / FREE_TILES * 100)}%`;
+      setText('quota-text', `of ${number(FREE_TILES)} free tiles`);
+      setText('today', number(events.filter(({ time }) => time >= today).length));
+      setText('yesterday', `Yesterday: ${number(events.filter(({ time }) => time >= midnight(1) && time < today).length)}`);
+      setText('data', megabytes(bytes));
+      setText('average', month.length ? `${number(Math.round(bytes / month.length / 1000))} kB per tile on average` : '');
+      setText('last-time', last ? timeText(last.time) : '–');
+      setText('last-date', last ? dateText(last.time) : '');
+
+      const recent = events.filter(({ time }) => time >= midnight(29));
+      const days = Array.from({ length: 30 }, (_, i) => ({ start: midnight(29 - i), count: 0 }));
+      const hours = Array.from({ length: 24 }, (_, hour) => ({ label: `${String(hour).padStart(2, '0')}:00–${String(hour + 1).padStart(2, '0')}:00`, count: 0 }));
+      const highest = recent.reduce((zoom, event) => Math.max(zoom, event.zoom), 10);
+      const zooms = Array.from({ length: highest + 1 }, (_, zoom) => ({ label: `Zoom ${zoom}`, count: 0 }));
+      let day = 0;
+      for (const { time, zoom } of recent) {
+        while (day < 29 && time >= days[day + 1].start) day++;
+        days[day].count++;
+        hours[new Date(time).getHours()].count++;
+        zooms[zoom].count++;
+      }
+      drawChart('days', 'Tiles per day', days.map(({ start, count }) => ({ label: dateText(start), count })), [dayText(days[0].start), dayText(days[15].start), 'Today']);
+      drawChart('hours', 'Tiles by time of day', hours, ['00:00', '06:00', '12:00', '18:00', '24:00']);
+      drawChart('zooms', 'Tiles by zoom level', zooms, ['0 (world)', `${highest} (close)`]);
+    }
+
+    // ---- Analysis: heatmap with a time range ----
+
+    const from = element('from');
+    const to = element('to');
+    let heatmap;
+    let timeline = { start: 0, size: MINUTE, bins: 1 };
+    const binStart = (index) => timeline.start + index * timeline.size;
+
+    function renderTimeline() {
+      // Keep the chosen range when new tiles arrive. A handle at the end stays at the end.
+      const keepFrom = Number(from.value) > 0 ? binStart(Number(from.value)) : null;
+      const keepTo = Number(to.value) < timeline.bins ? binStart(Number(to.value)) : null;
+
+      const first = events[0]?.time ?? Date.now();
+      const end = (events.at(-1)?.time ?? Date.now()) + MINUTE;
+      const size = BIN_SIZES.find((bin) => (end - first) / bin < MAX_BINS - 1) ?? Math.ceil((end - first) / DAY / (MAX_BINS - 1)) * DAY;
+      const offset = new Date(first).getTimezoneOffset() * MINUTE;
+      const start = Math.floor((first - offset) / size) * size + offset; // on the full hour or day in local time
+      timeline = { start, size, bins: Math.ceil((end - start) / size) };
+
+      const counts = Array(timeline.bins).fill(0);
+      for (const { time } of events) counts[Math.floor((time - start) / size)]++;
+      drawBars(element('bins'), counts.map((count, i) => ({ label: `${dayText(binStart(i))}, ${timeText(binStart(i))}`, count })));
+
+      from.max = to.max = timeline.bins;
+      const toIndex = (time) => Math.round((time - start) / size);
+      from.value = keepFrom === null ? 0 : Math.min(toIndex(keepFrom), timeline.bins - 1);
+      to.value = keepTo === null ? timeline.bins : Math.max(toIndex(keepTo), Number(from.value) + 1);
+      renderRange();
+    }
+
+    function renderRange() {
+      const [a, b] = [Number(from.value), Number(to.value)];
+      const [start, end] = [binStart(a), binStart(b)];
+      const selected = events.filter(({ time }) => time >= start && time < end);
+      const text = (time) => `${dateText(time)}, ${timeText(time)}`;
+
+      [...element('bins').children].forEach((slot, i) => slot.classList.toggle('off', i < a || i >= b));
+      const position = (index) => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${index / timeline.bins})`;
+      element('range').style.setProperty('--from', position(a));
+      element('range').style.setProperty('--to', position(b));
+      from.style.zIndex = a > timeline.bins / 2 ? 1 : 0; // the handle that can still move is on top
+      from.setAttribute('aria-valuetext', text(start));
+      to.setAttribute('aria-valuetext', text(end));
+      setText('period', events.length ? `${text(start)} – ${text(end)}` : 'No tiles logged yet');
+      setText('period-tiles', `${tiles(selected.length)} loaded in this time`);
+
+      const counts = new Map();
+      for (const { tile } of selected) counts.set(tile, (counts.get(tile) ?? 0) + 1);
+      const max = heatmap?.show(counts) ?? 0;
+      setText('legend-max', max > 1 ? `${number(max)}×` : '');
+    }
+
+    from.addEventListener('input', () => { from.value = Math.min(Number(from.value), Number(to.value) - 1); renderRange(); });
+    to.addEventListener('input', () => { to.value = Math.max(Number(to.value), Number(from.value) + 1); renderRange(); });
+    element('all').addEventListener('click', () => { from.value = 0; to.value = timeline.bins; renderRange(); });
+    element('ramp').style.background = HEAT_GRADIENT;
+
+    // ---- Log ----
+
+    function renderLog() {
+      element('rows').replaceChildren(...events.slice(-LOG_ROWS).reverse().map(({ time, tile, bytes }) => {
+        const row = document.createElement('tr');
+        for (const text of [dateText(time), timeText(time), tile, `${number(Math.round(bytes / 1000))} kB`]) row.insertCell().textContent = text;
+        row.lastChild.className = 'number';
+        return row;
+      }));
+      setText('log-title', events.length > LOG_ROWS ? `Latest ${LOG_ROWS} of ${tiles(events.length)}` : tiles(events.length));
+      element('download').disabled = !events.length;
+      element('delete').disabled = example || !events.length;
+    }
+
+    element('download').addEventListener('click', () => {
+      const lines = events.map(({ time, tile, bytes }) => [new Date(time).toISOString(), ...tile.split('/'), bytes].join(','));
+      const url = URL.createObjectURL(new Blob([['time,z,x,y,bytes', ...lines, ''].join('\n')], { type: 'text/csv' }));
+      Object.assign(document.createElement('a'), { href: url, download: example ? 'example-tiles.csv' : 'tiles.csv' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    element('delete').addEventListener('click', () => {
+      if (!confirm('Delete the log of all loaded tiles? This also empties the heatmap page.')) return;
+      deleteLog();
+      load();
+    });
+
+    // ---- Data and navigation ----
+
+    // Made-up visits of the last two weeks, to try the dashboard. They are never saved.
+    function exampleEvents() {
+      const cities = [[13.4, 52.5], [13.4, 52.5], [2.35, 48.86], [-0.13, 51.5], [-74, 40.7]];
+      const pick = (list) => list[Math.floor(Math.random() * list.length)];
+      const result = [];
+      for (let visit = 0; visit < 150; visit++) {
+        let time = midnight(Math.floor(Math.random() * 14)) + (7 + Math.random() * 8 + Math.random() * 7) * HOUR;
+        const [longitude, latitude] = pick(cities);
+        const sine = Math.sin(latitude * Math.PI / 180);
+        for (let zoom = 3; zoom <= 4 + Math.random() * 6; zoom++) {
+          const x = Math.floor((longitude / 360 + 0.5) * 2 ** zoom);
+          const y = Math.floor((0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)) * 2 ** zoom);
+          for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+            result.push({ time: Math.floor(time / MINUTE) * MINUTE, tile: `${zoom}/${x + dx}/${y + dy}`, zoom, bytes: 20000 + Math.floor(Math.random() * 50000) });
+          }
+          time += MINUTE;
+        }
+      }
+      return result.filter(({ time }) => time <= Date.now()).sort((a, b) => a.time - b.time);
+    }
+
+    function load() {
+      events = example ? exampleEvents() : readEvents();
+      element('message').hidden = !example && events.length > 0;
+      element('message').firstElementChild.innerHTML = example
+        ? 'This is made-up example data, not your own.'
+        : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at example data.';
+      setText('example', example ? 'Show my own data' : 'Show example data');
+      renderOverview();
+      renderTimeline();
+      renderLog();
+    }
+
+    element('example').addEventListener('click', () => {
+      example = !example;
+      from.value = 0;
+      to.value = timeline.bins;
+      load();
+    });
+
+    function navigate() {
+      const sections = [...document.querySelectorAll('main > section')];
+      const current = sections.find(({ id }) => `#${id}` === location.hash) ?? sections[0];
+      for (const section of sections) section.hidden = section !== current;
+      for (const link of element('menu').querySelectorAll('a')) {
+        if (link.hash === `#${current.id}`) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+      scrollTo(0, 0);
+      if (current.id === 'analysis' && !heatmap) { // loads map tiles, so only when needed
+        heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true });
+        renderRange();
+      }
+    }
+
+    window.addEventListener('hashchange', navigate);
+    onLogChange(() => { if (!example) load(); });
+    load();
+    navigate();
+  </script>
+</body>
+</html>
