@@ -56,6 +56,13 @@
       tiles.push([new Date().toISOString(), z, x, y, size]);
       element('tiles').prepend(Object.assign(document.createElement('li'), { textContent: `${z}/${x}/${y}` }));
       element('download').disabled = false;
+      // heatmap.html reads these counts. They stay in this browser and survive a reload.
+      try {
+        const key = `tile:${z}/${x}/${y}`;
+        localStorage.setItem(key, Number(localStorage.getItem(key)) + 1);
+      } catch (error) {
+        console.warn('The tile was not saved for the heatmap', error);
+      }
     }
 
     function downloadTiles() {

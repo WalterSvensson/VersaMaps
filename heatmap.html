@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Heatmap</title>
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
+  <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    body { background: #f5f5f5; font: 14px/1.4 system-ui, sans-serif; }
+    #panel {
+      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 230px;
+      padding: 12px 14px; border-radius: 6px; background: #fff; color: #222; box-shadow: 0 0 0 2px #0001;
+      font-variant-numeric: tabular-nums;
+    }
+    #panel p { margin: 0 0 8px; }
+    #ramp { height: 12px; border-radius: 3px; }
+    #scale { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .maplibregl-popup-content { color: #222; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="panel">
+    <p id="summary"></p>
+    <div id="legend">
+      How often a place was loaded
+      <div id="ramp"></div>
+      <div id="scale"><span>1×</span><span id="max"></span></div>
+    </div>
+    <p><a href="tile-counter.html">Open the tile counter</a></p>
+    <button id="clear" type="button">Delete log</button>
+  </div>
+
+  <script>
+    const COLORS = ['#2c7bb6', '#abd9e9', '#ffffbf', '#fdae61', '#d7191c']; // rare to often
+    const PREFIX = 'tile:'; // tile-counter.html stores a count under "tile:z/x/y"
+    const element = (id) => document.getElementById(id);
+
+    function readLog() {
+      const log = new Map();
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith(PREFIX)) log.set(key.slice(PREFIX.length), Number(localStorage.getItem(key)));
+      }
+      return log;
+    }
+
+    // Tiles of different zoom levels overlap. This splits them into areas that do not,
+    // each with the sum of all loaded tiles that cover it.
+    function toAreas(log) {
+      const split = new Set(); // tiles that contain smaller loaded tiles
+      for (const key of log.keys()) {
+        let [z, x, y] = key.split('/').map(Number);
+        while (z > 0) {
+          z--; x >>= 1; y >>= 1;
+          split.add(`${z}/${x}/${y}`);
+        }
+      }
+
+      const areas = [];
+      function visit(z, x, y, sum) {
+        const key = `${z}/${x}/${y}`;
+        sum += log.get(key) ?? 0;
+        if (split.has(key)) {
+          for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) visit(z + 1, 2 * x + dx, 2 * y + dy, sum);
+        } else if (sum > 0) {
+          areas.push({ z, x, y, sum });
+        }
+      }
+      visit(0, 0, 0, 0);
+      return areas;
+    }
+
+    const longitude = (x, z) => x / 2 ** z * 360 - 180;
+    const latitude = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
+
+    function toFeature({ z, x, y, sum }, max) {
+      const [west, east, north, south] = [longitude(x, z), longitude(x + 1, z), latitude(y, z), latitude(y + 1, z)];
+      return {
+        type: 'Feature',
+        // The scale is logarithmic, so that a few very popular places do not turn all others blue.
+        properties: { sum, heat: max > 1 ? Math.log(sum) / Math.log(max) : 0 },
+        geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] }
+      };
+    }
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://tiles.versatiles.org/assets/styles/gray/style.json',
+      center: [10, 50], // longitude, latitude
+      zoom: 3
+    });
+    map.addControl(new maplibregl.NavigationControl());
+
+    function update() {
+      const log = readLog();
+      const areas = toAreas(log);
+      const max = areas.reduce((highest, { sum }) => Math.max(highest, sum), 0);
+      const loads = [...log.values()].reduce((total, count) => total + count, 0);
+
+      map.getSource('heat')?.setData({ type: 'FeatureCollection', features: areas.map((area) => toFeature(area, max)) });
+      element('summary').textContent = loads
+        ? `${loads.toLocaleString('en')} tiles loaded in this browser`
+        : 'No tiles logged yet. Move around in the tile counter first.';
+      element('legend').hidden = element('clear').hidden = !loads;
+      element('max').textContent = max > 1 ? `${max.toLocaleString('en')}×` : '';
+    }
+
+    map.on('load', () => {
+      map.addSource('heat', { type: 'geojson', tolerance: 0, data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({
+        id: 'heat',
+        type: 'fill',
+        source: 'heat',
+        paint: {
+          'fill-color': ['interpolate', ['linear'], ['get', 'heat'], ...COLORS.flatMap((color, i) => [i / (COLORS.length - 1), color])],
+          'fill-opacity': 0.6,
+          'fill-antialias': false
+        }
+      }, map.getStyle().layers.find(({ type }) => type === 'symbol')?.id); // below the labels
+      update();
+    });
+
+    const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
+    function showCount({ lngLat, features }) {
+      popup.setLngLat(lngLat).setText(`Loaded ${features[0].properties.sum.toLocaleString('en')}×`).addTo(map);
+    }
+    map.on('mousemove', 'heat', showCount);
+    map.on('click', 'heat', showCount);
+    map.on('mouseleave', 'heat', () => popup.remove());
+
+    // The browser reports changes made by a tile counter in another tab.
+    let timer;
+    window.addEventListener('storage', () => { clearTimeout(timer); timer = setTimeout(update, 300); });
+
+    element('clear').addEventListener('click', () => {
+      if (!confirm('Delete the log of all loaded tiles?')) return;
+      for (const key of readLog().keys()) localStorage.removeItem(PREFIX + key);
+      popup.remove();
+      update();
+    });
+
+    element('ramp').style.background = `linear-gradient(90deg, ${COLORS})`;
+    update();
+  </script>
+</body>
+</html>
