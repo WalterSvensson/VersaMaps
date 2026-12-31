@@ -1,4 +1,4 @@
-// The log of loaded map tiles, written by tile-counter.html and shown by dashboard.html.
+// The log of loaded map tiles, written by counter.html and shown by dashboard.html.
 // It is kept in this browser (localStorage) and never sent anywhere.
 //   versamaps:log:<minute>  the tiles loaded in that minute (since 1970), as "z/x/y/bytes z/x/y/bytes ..."
 const LOG_PREFIX = 'versamaps:log:';

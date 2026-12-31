@@ -713,8 +713,8 @@
       element('message').firstElementChild.innerHTML = demo
         ? 'This is a made-up demo log, not your own data.'
         : !isEmpty ? 'This is your own log, saved in this browser.'
-        : isGeocoding ? 'No searches logged yet. Search for a place in the <a href="geocoding.html">search counter</a> first, or look at the demo log.'
-        : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
+        : isGeocoding ? 'No searches logged yet. Search for a place in the <a href="counter.html#searches">search counter</a> first, or look at the demo log.'
+        : 'No tiles with a time logged yet. Move around in the <a href="counter.html#tiles">tile counter</a> first, or look at the demo log.';
       setText('switch', demo ? 'Show my own log' : 'Show demo log');
     }
 

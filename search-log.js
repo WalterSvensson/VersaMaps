@@ -1,4 +1,4 @@
-// The log of searches for places, written by geocoding.html and shown by dashboard.html.
+// The log of searches for places, written by counter.html and shown by dashboard.html.
 // It is kept in this browser (localStorage) and never sent anywhere.
 //   versamaps:search:<minute>  the searches of that minute (since 1970), as JSON:
 //     { requests: number of requests to the search server,

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Tile and search counter – VersaMaps</title>
+  <link rel="icon" type="image/svg+xml" href="versatiles.svg">
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/versatiles-geocoder/versatiles-geocoder.css">
+  <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
+  <script src="https://tiles.versatiles.org/assets/lib/versatiles-geocoder/versatiles-geocoder.js"></script>
+  <script src="tile-log.js"></script>
+  <script src="search-log.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    html, body, #map { height: 100%; margin: 0; }
+    body { background: #0b1a2a; font: 14px/1.4 system-ui, sans-serif; }
+    .panel {
+      position: absolute; top: 10px; left: 10px; z-index: 1; box-sizing: border-box; width: 240px; max-height: calc(100% - 70px); overflow-y: auto;
+      padding: 12px 14px; border-radius: 6px; background: #fff; color: #222; box-shadow: 0 0 0 2px #0001;
+      font-variant-numeric: tabular-nums;
+    }
+    .panel output { display: block; font-size: 48px; font-weight: 700; line-height: 1; }
+    .panel ul { margin: 10px 0; padding: 8px 0; border: solid #ddd; border-width: 1px 0; list-style: none; }
+    .panel li { display: flex; justify-content: space-between; gap: 8px; }
+    .panel label { display: block; margin-bottom: 8px; }
+    .panel p { margin: 10px 0; color: #555; font-size: 12px; }
+    .panel p a { color: inherit; }
+    .panel summary { display: none; }
+    #moves li:first-child { font-weight: 700; }
+    #tile-list { height: 130px; margin: 4px 0 10px; padding: 0; overflow-y: auto; list-style: none; font-family: ui-monospace, monospace; font-size: 12px; }
+    #search-list li { display: block; margin-bottom: 4px; }
+    #search-list b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #error { margin-top: 8px; color: #900; }
+    #background { display: block; margin: 0; padding: 6px 8px; border: 0; border-radius: 4px; background: #fff; color: #222; font: inherit; cursor: pointer; }
+    /* Small screens show only the count. The rest opens on demand. */
+    @media (max-width: 54rem), (max-height: 30rem) {
+      .panel { width: auto; max-width: 220px; padding: 8px 10px; font-size: 12px; }
+      .panel output { display: inline; margin-right: 4px; font-size: 22px; }
+      .panel summary { display: list-item; padding: 6px 0 2px; cursor: pointer; }
+      .panel ul { margin: 4px 0 6px; padding: 4px 0; }
+      .panel label { margin-bottom: 6px; }
+      #tile-list { height: 80px; margin-bottom: 6px; }
+    }
+    /* Without room next to each other, the count comes first and the search field below it,
+       so that the results do not cover the count. */
+    @media (max-width: 54rem) {
+      .maplibregl-ctrl-top-left .versatiles-geocoder { top: calc(var(--panel-height) + 20px); }
+    }
+    @media (max-width: 40rem) {
+      .maplibregl-ctrl-bottom-left { bottom: var(--attribution-height); } /* above the credits */
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="panel" id="tiles-panel">
+    <output id="tile-count">0</output>
+    map tiles loaded (<span id="size">0.0</span> MB)
+    <details open>
+      <summary>Details</summary>
+      <ul id="moves" aria-label="Tiles loaded by each of the latest map movements"></ul>
+      <div id="tiles-label">Tile coordinates (z/x/y)</div>
+      <ol id="tile-list" aria-labelledby="tiles-label" tabindex="0"></ol>
+      <label><input id="grid" type="checkbox" autocomplete="off"> Show tile borders</label>
+      <button class="restart" type="button">Start again</button>
+      <button id="download" type="button" disabled>Download CSV</button>
+      <p><a href="dashboard.html" target="_top">Open the dashboard</a></p>
+    </details>
+    <div id="error" role="alert" hidden>Some map tiles could not be loaded.</div>
+  </div>
+
+  <div class="panel" id="searches-panel" hidden>
+    <output id="request-count">0</output>
+    search requests
+    <details open>
+      <summary>Details</summary>
+      <ul>
+        <li>Places chosen <b id="chosen"></b></li>
+      </ul>
+      <div id="searches-block" hidden>
+        <ul id="search-list" aria-label="The latest finished searches"></ul>
+      </div>
+      <p>Your searches are saved in this browser only. <a href="dashboard.html#geocoding" target="_top">See them in the dashboard</a></p>
+      <button class="restart" type="button">Start again</button>
+    </details>
+  </div>
+
+  <script>
+    // One map with two counters: counter.html#tiles and counter.html#searches.
+    // The numbers start at 0 each time. The logs for the dashboard are kept, see tile-log.js and search-log.js.
+    const LOG_LENGTH = 5;
+    const SEARCHES_SHOWN = 5;
+    const SATELLITE = {
+      version: 8,
+      sources: {
+        satellite: {
+          type: 'raster',
+          tiles: ['https://tiles.versatiles.org/tiles/satellite-raster/{z}/{x}/{y}'],
+          tileSize: 512,
+          maxzoom: 19,
+          attribution: '<a href="https://versatiles.org/sources/">VersaTiles sources</a>'
+        }
+      },
+      layers: [{ id: 'satellite', type: 'raster', source: 'satellite' }]
+    };
+    const STREETS = 'https://tiles.versatiles.org/assets/styles/colorful/style.json';
+    const element = (id) => document.getElementById(id);
+
+    // Same condition as in the style sheet
+    const smallScreen = matchMedia('(max-width: 54rem), (max-height: 30rem)');
+    const fitDetails = () => { for (const details of document.querySelectorAll('details')) details.open = !smallScreen.matches; };
+    smallScreen.addEventListener('change', fitDetails);
+    fitDetails();
+
+    // ---- Tile counter ----
+
+    let count = 0;
+    let bytes = 0;
+    // Each movement of the map is one action. The newest comes first.
+    const actions = [{ name: 'First view', tiles: 0 }];
+
+    function createRow(...texts) {
+      const row = document.createElement('li');
+      row.append(...texts.map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+      return row;
+    }
+
+    // Every counted tile, oldest first. The coordinates are the ones in the tile's URL.
+    const tiles = [];
+
+    function logTile(url, size) {
+      const [z, x, y] = new URL(url).pathname.split('/').slice(-3);
+      tiles.push([new Date().toISOString(), z, x, y, size]);
+      element('tile-list').prepend(createRow(`${z}/${x}/${y}`));
+      element('download').disabled = false;
+      // dashboard.html reads this log. It stays in this browser and survives a reload.
+      try {
+        recordTile(z, x, y, size);
+      } catch (error) {
+        console.warn('The tile was not saved in the log', error);
+      }
+    }
+
+    function downloadTiles() {
+      const csv = [['time', 'z', 'x', 'y', 'bytes'], ...tiles].map((row) => row.join(',')).join('\n');
+      const url = URL.createObjectURL(new Blob([csv + '\n'], { type: 'text/csv' }));
+      Object.assign(document.createElement('a'), { href: url, download: 'tiles.csv' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function renderTiles() {
+      element('tile-count').textContent = count;
+      element('size').textContent = (bytes / 1e6).toFixed(1);
+      element('moves').replaceChildren(...actions.map(({ name, tiles }) => createRow(name, `+${tiles}`)));
+    }
+
+    // All tile requests pass through this protocol and are counted once loaded.
+    // Tiles that MapLibre still has in memory are not requested again and not counted.
+    maplibregl.addProtocol('counted', async ({ url }, abortController) => {
+      const action = actions[0];
+      const tileUrl = url.replace('counted://', 'https://');
+      const response = await fetch(tileUrl, { signal: abortController.signal });
+      if (!response.ok) {
+        // With status 404, MapLibre shows the coarser tile instead.
+        throw Object.assign(new Error(`Tile request failed: ${response.status}`), { status: response.status });
+      }
+      const data = await response.arrayBuffer();
+      count++;
+      bytes += data.byteLength;
+      action.tiles++;
+      logTile(tileUrl, data.byteLength);
+      renderTiles();
+      return { data };
+    });
+
+    // ---- Search counter ----
+
+    let requests = 0;
+    let chosen = 0;
+    let earlierRequests = 0; // those of the finished searches
+    const searches = []; // finished searches, newest first
+
+    function renderSearches() {
+      element('request-count').textContent = requests;
+      element('chosen').textContent = chosen;
+      element('searches-block').hidden = !searches.length;
+      element('search-list').replaceChildren(...searches.map(({ name, count }) => {
+        const row = document.createElement('li');
+        row.append(
+          Object.assign(document.createElement('b'), { textContent: name }),
+          `${count} search ${count === 1 ? 'request' : 'requests'}`
+        );
+        return row;
+      }));
+    }
+
+    // The search field waits for a short pause in typing before it asks the server,
+    // so there are fewer requests than characters.
+    const originalFetch = window.fetch;
+    let features = []; // the places in the list of results
+    window.fetch = async (resource, options) => {
+      const isSearch = new URL(resource.url ?? resource, location).hostname === 'geocode.versatiles.org';
+      if (isSearch) {
+        requests++;
+        renderSearches();
+        recordSearchRequest();
+      }
+      const response = await originalFetch(resource, options);
+      // An answer that is outdated or broken leaves the list as it is.
+      if (isSearch && response.ok) features = (await response.clone().json().catch(() => null))?.features ?? features;
+      return response;
+    };
+
+    // ---- Map ----
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      cooperativeGestures: window !== window.top, // inside index.html, scrolling moves the page and not the map
+      center: [10.4, 51.2], // longitude, latitude (Germany)
+      zoom: 4,
+      style: SATELLITE,
+      transformRequest: (url, type) => ({ url: type === 'Tile' ? url.replace('https://', 'counted://') : url })
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+    map.addControl(createVersaTilesGeocoder({ placeholder: 'Search for a place' }), 'top-left');
+
+    const background = Object.assign(document.createElement('select'), { id: 'background', autocomplete: 'off' });
+    background.setAttribute('aria-label', 'Background');
+    background.append(new Option('Satellite'), new Option('Map'));
+    background.addEventListener('change', () => {
+      actions.unshift({ name: `Show ${background.value.toLowerCase()}`, tiles: 0 });
+      actions.length = Math.min(actions.length, LOG_LENGTH);
+      renderTiles();
+      map.setStyle(background.value === 'Map' ? STREETS : SATELLITE);
+    });
+    const backgroundControl = Object.assign(document.createElement('div'), { className: 'maplibregl-ctrl maplibregl-ctrl-group' });
+    backgroundControl.append(background);
+    map.addControl({ onAdd: () => backgroundControl, onRemove: () => backgroundControl.remove() }, 'bottom-left');
+
+    let startZoom;
+    map.on('movestart', () => {
+      startZoom = map.getZoom();
+      actions.unshift({ name: 'Move', tiles: 0 });
+      actions.length = Math.min(actions.length, LOG_LENGTH);
+      renderTiles();
+    });
+    map.on('move', () => {
+      const change = map.getZoom() - startZoom;
+      if (Math.abs(change) < 0.01) return;
+      actions[0].name = change > 0 ? 'Zoom in' : 'Zoom out';
+      renderTiles();
+    });
+    map.on('error', (event) => {
+      console.error(event.error);
+      element('error').hidden = false;
+    });
+
+    const search = document.querySelector('.versatiles-geocoder');
+    const input = search.querySelector('input');
+    let term = ''; // what the user typed
+    input.addEventListener('input', () => { term = input.value.trim(); });
+
+    // Runs after the search field has handled the choice and filled in the name of the place.
+    function resultChosen(index) {
+      const [longitude, latitude] = features[index].geometry.coordinates;
+      recordSearch(term, input.value, longitude, latitude);
+      chosen++;
+      searches.unshift({ name: input.value, count: requests - earlierRequests });
+      searches.length = Math.min(searches.length, SEARCHES_SHOWN);
+      earlierRequests = requests;
+      renderSearches();
+    }
+    const results = () => [...search.querySelectorAll('.versatiles-geocoder-result')];
+    search.addEventListener('click', (event) => {
+      const result = event.target.closest('.versatiles-geocoder-result');
+      if (result) resultChosen(results().indexOf(result));
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || input.value.trim().length < 3 || !results().length) return;
+      // Without a highlighted result, Enter chooses the first one.
+      resultChosen(Math.max(0, results().findIndex((result) => result.classList.contains('is-highlighted'))));
+    });
+
+    // ---- Choice of the counter ----
+
+    function showCounter() {
+      const isSearch = location.hash === '#searches';
+      element('tiles-panel').hidden = isSearch;
+      element('searches-panel').hidden = !isSearch;
+      search.hidden = !isSearch;
+    }
+    window.addEventListener('hashchange', showCounter);
+    showCounter();
+
+    const credits = document.querySelector('.maplibregl-ctrl-attrib');
+    const observer = new ResizeObserver(() => {
+      document.body.style.setProperty('--panel-height', `${element('searches-panel').offsetHeight}px`);
+      document.body.style.setProperty('--attribution-height', `${credits.offsetHeight + 10}px`);
+    });
+    observer.observe(element('searches-panel'));
+    observer.observe(credits);
+
+    element('grid').addEventListener('change', (event) => { map.showTileBoundaries = event.target.checked; });
+    element('download').addEventListener('click', downloadTiles);
+    for (const button of document.querySelectorAll('.restart')) button.addEventListener('click', () => location.reload());
+    renderTiles();
+    renderSearches();
+  </script>
+</body>
+</html>
