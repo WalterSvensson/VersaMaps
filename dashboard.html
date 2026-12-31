@@ -70,9 +70,15 @@
     #timeline .chart i { max-width: none; border-radius: 2px 2px 0 0; }
     #timeline .chart > div { padding: 0 0.5px; }
     #timeline .off i { background: #55555e; }
-    #range { position: relative; height: 40px; }
-    #range::before { content: ''; position: absolute; top: 17px; right: 0; left: 0; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #4a4a52 var(--from), #9d35ff var(--from) var(--to), #4a4a52 var(--to)); }
-    #range input { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
+    #range { position: relative; height: 72px; }
+    #range::before { content: ''; position: absolute; top: 17px; right: 0; left: 0; height: 6px; border-radius: 3px; background: #4a4a52; }
+    #range input { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 40px; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
+    #span, #length { position: absolute; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #span { top: 9px; left: var(--from); width: calc(var(--to) - var(--from)); height: 22px; }
+    #span::before { content: ''; position: absolute; inset: 5px 0; border-radius: 6px; background: #9d35ff; }
+    #length { top: 42px; left: clamp(4.5rem, calc((var(--from) + var(--to)) / 2), 100% - 4.5rem); box-sizing: border-box; padding: 0.3rem 0.8rem; border-radius: 1rem; background: #41305a; color: #fff; font-size: 0.85rem; white-space: nowrap; transform: translateX(-50%); }
+    #span:hover::before, #span:hover ~ #length, #length:hover { background: #7a28c8; }
+    #range.dragging * { cursor: grabbing; }
     #range input:focus { outline: none; }
     #range input::-webkit-slider-runnable-track { background: none; }
     #range input::-moz-range-track { background: none; }
@@ -177,8 +183,10 @@
           <div id="timeline">
             <div class="chart" id="bins" role="img" aria-label="Tiles loaded over time"></div>
             <div id="range">
+              <div id="span"></div>
               <input id="from" type="range" min="0" aria-label="Start of the time range">
               <input id="to" type="range" min="0" aria-label="End of the time range">
+              <div id="length" role="slider" tabindex="0" aria-label="Move the time range"></div>
             </div>
           </div>
           <div id="selection">
@@ -186,7 +194,7 @@
             <button id="all" type="button">Show all</button>
           </div>
         </div>
-        <p class="note">Drag the two handles to choose a time range.</p>
+        <p class="note">Drag the two handles to set the length of the time range. Drag the bar between them, or the label below it, to move the range along the timeline.</p>
       </section>
 
       <section id="log" hidden>
@@ -465,6 +473,29 @@
       renderRange();
     }
 
+    function lengthText(start, end) {
+      // Whole days in local time, even if one of them has 23 or 25 hours
+      if ([start, end].every((time) => new Date(time).setHours(0, 0, 0, 0) === time)) {
+        const days = Math.round((end - start) / DAY);
+        return `${days} ${days === 1 ? 'day' : 'days'}`;
+      }
+      return [['day', DAY, Infinity], ['hour', HOUR, 24], ['minute', MINUTE, 60]]
+        .map(([unit, size, limit]) => [Math.floor((end - start) / size) % limit, unit])
+        .filter(([amount]) => amount)
+        .map(([amount, unit]) => `${amount} ${unit}${amount === 1 ? '' : 's'}`)
+        .join(' ');
+    }
+
+    // Moves the whole range, keeping its length. It stops at both ends of the timeline.
+    function moveRange(index) {
+      const length = Number(to.value) - Number(from.value);
+      const start = Math.max(0, Math.min(index, lastEdge() - length));
+      if (start === Number(from.value)) return;
+      from.value = start;
+      to.value = start + length;
+      renderRange();
+    }
+
     function renderRange() {
       const [a, b] = [Number(from.value), Number(to.value)];
       const [start, end] = [edges[a], edges[b]];
@@ -475,9 +506,14 @@
       const position = (index) => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${index / lastEdge()})`;
       element('range').style.setProperty('--from', position(a));
       element('range').style.setProperty('--to', position(b));
-      from.style.zIndex = a > lastEdge() / 2 ? 1 : 0; // the handle that can still move is on top
+      from.style.zIndex = a > lastEdge() / 2 ? 1 : 'auto'; // the handle that can still move is on top
       from.setAttribute('aria-valuetext', text(start));
       to.setAttribute('aria-valuetext', text(end));
+      setText('length', `⟷ ${lengthText(start, end)}`);
+      element('length').setAttribute('aria-valuemin', 0);
+      element('length').setAttribute('aria-valuemax', lastEdge() - (b - a));
+      element('length').setAttribute('aria-valuenow', a);
+      element('length').setAttribute('aria-valuetext', `${lengthText(start, end)}, from ${text(start)} to ${text(end)}`);
       setText('period', events.length ? `${text(start)} – ${text(end)}` : 'No tiles logged yet');
       setText('period-tiles', `${tiles(selected.length)} loaded in this time`);
 
@@ -489,6 +525,31 @@
 
     from.addEventListener('input', () => { from.value = Math.min(Number(from.value), Number(to.value) - 1); renderRange(); });
     to.addEventListener('input', () => { to.value = Math.max(Number(to.value), Number(from.value) + 1); renderRange(); });
+    for (const id of ['span', 'length']) {
+      const grip = element(id);
+      grip.addEventListener('pointerdown', (event) => {
+        if (event.button) return;
+        const startX = event.clientX;
+        const startIndex = Number(from.value);
+        const step = element('bins').clientWidth / lastEdge();
+        const move = ({ clientX }) => moveRange(startIndex + Math.round((clientX - startX) / step));
+        const stop = () => {
+          grip.removeEventListener('pointermove', move);
+          element('range').classList.remove('dragging');
+        };
+        grip.setPointerCapture(event.pointerId);
+        grip.addEventListener('pointermove', move);
+        grip.addEventListener('lostpointercapture', stop, { once: true });
+        element('range').classList.add('dragging');
+      });
+    }
+    element('length').addEventListener('keydown', (event) => {
+      const [a, b] = [Number(from.value), Number(to.value)];
+      const target = { ArrowLeft: a - 1, ArrowDown: a - 1, ArrowRight: a + 1, ArrowUp: a + 1, PageDown: a - (b - a), PageUp: b, Home: 0, End: lastEdge() }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      moveRange(target);
+    });
     element('all').addEventListener('click', () => {
       resetRange();
       renderRange();
