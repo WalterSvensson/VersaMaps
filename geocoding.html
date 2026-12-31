@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Geocoding counter – VersaMaps</title>
+  <link rel="icon" type="image/svg+xml" href="versatiles.svg">
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
+  <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/versatiles-geocoder/versatiles-geocoder.css">
+  <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
+  <script src="https://tiles.versatiles.org/assets/lib/versatiles-geocoder/versatiles-geocoder.js"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    body { background: #f9f4ee; font: 14px/1.4 system-ui, sans-serif; }
+    /* Below the search field. The list of results opens on top of it. */
+    #panel {
+      position: absolute; top: 60px; left: 10px; z-index: 1; box-sizing: border-box; width: 240px; max-height: calc(100% - 110px); overflow-y: auto;
+      padding: 12px 14px; border-radius: 6px; background: #fff; color: #222; box-shadow: 0 0 0 2px #0001;
+      font-variant-numeric: tabular-nums;
+    }
+    #count { display: block; font-size: 48px; font-weight: 700; line-height: 1; }
+    #panel ul { margin: 10px 0; padding: 8px 0 0; border-top: 1px solid #ddd; list-style: none; }
+    #panel li { display: flex; justify-content: space-between; gap: 8px; }
+    #panel li b { font-weight: 700; }
+    #searches li { display: block; margin-bottom: 4px; }
+    #searches b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #details summary { display: none; }
+    /* Small screens show only the count. The rest opens on demand. */
+    @media (max-width: 40rem), (max-height: 30rem) {
+      /* The count comes first and the search field below it, so that the results do not cover the count. */
+      #panel { top: 10px; width: auto; max-width: 220px; padding: 8px 10px; font-size: 12px; }
+      .maplibregl-ctrl-top-left .versatiles-geocoder { top: calc(var(--panel-height) + 20px); }
+      #count { display: inline; margin-right: 4px; font-size: 22px; }
+      #details summary { display: list-item; padding: 6px 0 2px; cursor: pointer; }
+      #panel ul { margin: 6px 0; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="panel">
+    <output id="count">0</output>
+    interactions while searching
+    <details id="details" open>
+      <summary>Details</summary>
+      <ul>
+        <li>Characters typed <b id="typed"></b></li>
+        <li>Characters deleted <b id="deleted"></b></li>
+        <li>Results chosen <b id="chosen"></b></li>
+      </ul>
+      <ul>
+        <li>Requests to the search server <b id="requests"></b></li>
+      </ul>
+      <div id="searches-block" hidden>
+        <ul id="searches" aria-label="The latest finished searches"></ul>
+      </div>
+      <button id="restart" type="button">Start again</button>
+    </details>
+  </div>
+
+  <script>
+    const SEARCHES_SHOWN = 5;
+    const element = (id) => document.getElementById(id);
+
+    // Same condition as in the style sheet
+    const smallScreen = matchMedia('(max-width: 40rem), (max-height: 30rem)');
+    const fitDetails = () => { element('details').open = !smallScreen.matches; };
+    smallScreen.addEventListener('change', fitDetails);
+    fitDetails();
+
+    // Everything is counted in this page only. Nothing is saved.
+    const newCounts = () => ({ typed: 0, deleted: 0, chosen: 0, requests: 0 });
+    const total = newCounts();
+    let current = newCounts(); // the search that is not finished yet
+    const searches = []; // finished searches, newest first
+    const interactions = ({ typed, deleted, chosen }) => typed + deleted + chosen;
+    const amount = (number, noun) => `${number} ${noun}${number === 1 ? '' : 's'}`;
+
+    function count(what) {
+      total[what]++;
+      current[what]++;
+      render();
+    }
+
+    function render() {
+      element('count').textContent = interactions(total);
+      for (const what of Object.keys(total)) element(what).textContent = total[what];
+      element('searches-block').hidden = !searches.length;
+      element('searches').replaceChildren(...searches.map(({ name, counts }) => {
+        const row = document.createElement('li');
+        row.append(
+          Object.assign(document.createElement('b'), { textContent: name }),
+          `${amount(interactions(counts), 'interaction')}, ${amount(counts.requests, 'request')}`
+        );
+        return row;
+      }));
+    }
+
+    // The search field waits for a short pause in typing before it asks the server,
+    // so there are fewer requests than characters.
+    const originalFetch = window.fetch;
+    window.fetch = (resource, options) => {
+      if (new URL(resource.url ?? resource, location).hostname === 'geocode.versatiles.org') count('requests');
+      return originalFetch(resource, options);
+    };
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://tiles.versatiles.org/assets/styles/colorful/style.json',
+      center: [10.4, 51.2], // longitude, latitude (Germany)
+      zoom: 5
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+    map.addControl(createVersaTilesGeocoder({ placeholder: 'Search for a place' }), 'top-left');
+
+    const search = document.querySelector('.versatiles-geocoder');
+    const input = search.querySelector('input');
+    let length = 0;
+
+    // Each change of the text is one interaction. Pasting a whole text also counts as one.
+    input.addEventListener('input', ({ inputType = '' }) => {
+      // Phone keyboards report deleting inside a word as a change of the word.
+      const isDeleted = inputType.startsWith('delete') || (inputType === 'insertCompositionText' && input.value.length < length);
+      count(isDeleted ? 'deleted' : 'typed');
+      length = input.value.length;
+    });
+
+    // Runs after the search field has handled the choice and filled in the name of the place.
+    function resultChosen() {
+      length = input.value.length;
+      count('chosen');
+      searches.unshift({ name: input.value, counts: current });
+      searches.length = Math.min(searches.length, SEARCHES_SHOWN);
+      current = newCounts();
+      render();
+    }
+    search.addEventListener('click', (event) => {
+      if (event.target.closest('.versatiles-geocoder-result')) resultChosen();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && input.value.trim().length >= 3 && search.querySelector('.versatiles-geocoder-result')) resultChosen();
+    });
+
+    new ResizeObserver(() => {
+      document.body.style.setProperty('--panel-height', `${element('panel').offsetHeight}px`);
+    }).observe(element('panel'));
+    element('restart').addEventListener('click', () => location.reload());
+    render();
+  </script>
+</body>
+</html>
