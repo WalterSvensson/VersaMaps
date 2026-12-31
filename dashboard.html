@@ -40,6 +40,7 @@
     main { box-sizing: border-box; width: 100%; max-width: 70rem; padding: 1.5rem max(16px, min(32px, 2vw)) 4rem; }
     h1 { margin: 0 0 1.25rem; color: #fff; font-size: 2rem; font-weight: 400; }
     h2 { margin: 0 0 1rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
+    #delete { margin-top: 1rem; }
     .note { margin: 0; color: #aaa; font-size: 0.875rem; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .grid.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
@@ -160,6 +161,7 @@
           <div class="card"><h2>Tiles by zoom level, last 30 days</h2><div id="zooms"></div></div>
         </div>
         <p class="note">Times are in your local time zone.</p>
+        <button id="delete" type="button">Delete log</button>
       </section>
 
       <section id="analysis" hidden>
@@ -554,6 +556,7 @@
         ? 'This is a made-up demo log, not your own data.'
         : events.length ? 'This is your own log, saved in this browser.' : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
       setText('switch', demo ? 'Show my own log' : 'Show demo log');
+      element('delete').hidden = demo || !events.length;
       renderOverview();
       renderTimeline();
     }
@@ -564,6 +567,12 @@
       load();
       if (demo) heatmap?.map.jumpTo(GERMANY);
     }
+    element('delete').addEventListener('click', () => {
+      if (!confirm('Delete your own log of all loaded tiles? This cannot be undone.')) return;
+      deleteLog();
+      load();
+      scrollTo(0, 0);
+    });
     element('switch').addEventListener('click', () => setDemo(!demo));
     element('source').addEventListener('change', (event) => setDemo(event.target.value === 'demo'));
 

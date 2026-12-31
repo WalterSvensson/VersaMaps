@@ -22,6 +22,13 @@ function readEvents() {
     }));
 }
 
+function deleteLog() {
+  // An earlier version saved counts without a time, under "tile:z/x/y".
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(LOG_PREFIX) || /^tile:\d+\/\d+\/\d+$/.test(key)) localStorage.removeItem(key);
+  }
+}
+
 // Calls back when a tile counter in another tab has logged tiles.
 function onLogChange(callback) {
   let timer;

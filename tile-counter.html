@@ -23,6 +23,16 @@
     #tiles { height: 130px; margin: 4px 0 10px; padding: 0; overflow-y: auto; list-style: none; font-family: ui-monospace, monospace; font-size: 12px; }
     #panel label { display: block; margin-bottom: 8px; }
     #panel p { margin: 10px 0 0; }
+    #details summary { display: none; }
+    /* Small screens show only the count. The rest opens on demand. */
+    @media (max-width: 40rem), (max-height: 30rem) {
+      #panel { width: auto; max-width: 210px; max-height: calc(100% - 20px); overflow-y: auto; padding: 8px 10px; font-size: 12px; }
+      #count { display: inline; margin-right: 4px; font-size: 22px; }
+      #details summary { display: list-item; padding: 6px 0 2px; cursor: pointer; }
+      #log { margin: 4px 0 6px; padding: 4px 0; }
+      #tiles { height: 80px; margin-bottom: 6px; }
+      #panel label { margin-bottom: 6px; }
+    }
     #error { margin-top: 8px; color: #900; }
   </style>
 </head>
@@ -32,6 +42,8 @@
   <div id="panel">
     <output id="count">0</output>
     map tiles loaded (<span id="size">0.0</span> MB)
+    <details id="details" open>
+    <summary>Details</summary>
     <ul id="log" aria-label="Tiles loaded by each of the latest map movements"></ul>
     <div id="tiles-label">Tile coordinates (z/x/y)</div>
     <ol id="tiles" aria-labelledby="tiles-label" tabindex="0"></ol>
@@ -39,12 +51,19 @@
     <button id="restart" type="button">Start again</button>
     <button id="download" type="button" disabled>Download CSV</button>
     <p><a href="dashboard.html">Open the dashboard</a></p>
+    </details>
     <div id="error" role="alert" hidden>Some map tiles could not be loaded.</div>
   </div>
 
   <script>
     const LOG_LENGTH = 5;
     const element = (id) => document.getElementById(id);
+
+    // Same condition as in the style sheet
+    const smallScreen = matchMedia('(max-width: 40rem), (max-height: 30rem)');
+    const fitDetails = () => { element('details').open = !smallScreen.matches; };
+    smallScreen.addEventListener('change', fitDetails);
+    fitDetails();
 
     let count = 0;
     let bytes = 0;
