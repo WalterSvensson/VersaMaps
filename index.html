@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Overview – VersaMaps</title>
+  <title>VersaMaps</title>
+  <meta name="description" content="VersaMaps, commercial map hosting based on VersaTiles">
   <link rel="icon" type="image/svg+xml" href="versatiles.svg">
   <!-- Design and logo from https://github.com/versatiles-org/versatiles-website -->
   <style>
+    html { scroll-behavior: smooth; }
     body {
       display: flex; flex-direction: column; min-height: 100vh; margin: 0;
       background: #1b1b1f; color: #ccc; color-scheme: dark;
@@ -17,58 +19,189 @@
     a:hover { color: #fff; }
     a:focus-visible { outline: 2px solid #9d35ff; outline-offset: 2px; }
 
-    header {
-      display: flex; align-items: center; height: 63px; padding: 0 max(16px, min(32px, 2vw));
+    nav {
+      display: flex; align-items: center; justify-content: space-between; height: 63px;
+      padding: 0 max(16px, min(32px, 2vw)); font-size: 1.1rem;
       border: solid; border-width: 0 0 1px;
       border-image: linear-gradient(60deg, #6b0075, #9d35ff 40%, #93a813 65%, #005034) 1;
     }
-    header img { display: block; height: 40px; }
+    nav img { display: block; height: 40px; }
+    nav a { color: #fff; text-decoration: none; }
+    nav div { display: flex; gap: 1.5rem; }
+    nav div a { opacity: 0.6; transition: opacity 0.1s; }
+    nav div a:hover { opacity: 1; }
 
     main { flex: 1; box-sizing: border-box; width: min(60rem, 90%); margin: 0 auto; padding: 1rem 0 5rem; }
-    h1 { margin: 2.5rem 0 2rem; color: #fff; font-size: 2.5rem; font-weight: 400; text-align: center; }
 
-    #pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-    #pages a { display: block; box-sizing: border-box; height: 100%; padding: 1.25rem; border: 1px solid transparent; border-radius: 8px; background: #26262b; text-decoration: none; transition: border-color 0.1s; }
-    #pages a:hover { border-color: #9d35ff; }
-    #pages h2 { margin: 0 0 0.4rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
-    #pages p { margin: 0; color: #aaa; font-size: 0.9rem; line-height: 1.45; }
+    #logoblock {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2rem;
+      padding: 4rem 0 0; font-size: min(1.2rem, 4vw);
+    }
+    h1 { margin: 0; color: #fff; font-size: 4em; font-weight: 400; line-height: 1.3; }
+    #logoblock p {
+      display: flex; justify-content: space-between; margin: 0.1em 0 0;
+      color: #fff8; letter-spacing: 0.1em; text-transform: uppercase;
+    }
+
+    h2 { margin: 5rem 0 1.25rem; color: #fff; font-weight: 600; text-align: center; }
+    #plans {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+      margin: 0; padding: 0; list-style: none;
+    }
+    #plans li { overflow: hidden; padding-bottom: 1rem; border-radius: 8px; background: #26262b; }
+    #plans svg {
+      display: block; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; padding: 1rem;
+      background: linear-gradient(135deg, #2a2a30, #1f1f24);
+    }
+    #plans h3 { margin: 0.9rem 1rem 0; color: #fff; font-size: 1.1rem; font-weight: 600; }
+    #plans p { margin: 0.3rem 1rem 0; color: #aaa; font-size: 0.875rem; line-height: 1.45; }
+    @media (max-width: 56rem) { #plans { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 30rem) { #plans { grid-template-columns: 1fr; } }
+
+    .intro { margin: -0.75rem 0 1.5rem; color: #aaa; text-align: center; }
+    #calculator { --thumb: 32px; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
+    #result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+    #result p { margin: 0; color: #aaa; }
+    #result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
+
+    /* The margin puts the middle of each bar above the slider position it belongs to. */
+    #bars { display: flex; align-items: flex-end; height: 180px; margin: 2rem calc(var(--thumb) * 0.51 - 1%) 0; }
+    #bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid #26262b; border-radius: 4px 4px 0 0; background: #4a4a52; }
+    #bars .on { background: #9d35ff; }
+    #bars .custom { background: repeating-linear-gradient(45deg, #777 0 2px, #26262b 2px 5px); }
+    #bars .custom.on { background: repeating-linear-gradient(45deg, #b566ff 0 2px, #26262b 2px 5px); }
+
+    #requests { display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
+    #requests:focus { outline: none; }
+    #requests::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9d35ff var(--fill), #4a4a52 var(--fill)); }
+    #requests::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9d35ff var(--fill), #4a4a52 var(--fill)); }
+    #requests::-webkit-slider-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: -12px; border: 5px solid #9d35ff; border-radius: 50%; background: #fff; -webkit-appearance: none; }
+    #requests::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; }
+    #requests:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
+    #requests:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
+    #scale { display: flex; justify-content: space-between; color: #aaa; font-size: 0.875rem; }
+
+    table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+    th, td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #444; text-align: left; font-weight: 400; }
+    thead th { color: #aaa; font-size: 0.875rem; }
+    th:last-child, td:last-child { color: #fff; text-align: right; }
+
+    #counter { display: block; box-sizing: border-box; width: 100%; height: 460px; border: 0; border-radius: 8px; background: #0b1a2a; }
 
     footer { padding: 2rem; border-top: 1px solid #444; color: #999; font-size: 0.85rem; text-align: center; }
   </style>
 </head>
 <body>
-  <header><img src="versatiles.svg" alt="VersaMaps"></header>
+  <header>
+    <nav aria-label="Main navigation">
+      <a href="#" aria-label="VersaMaps, top of page"><img src="versatiles.svg" alt=""></a>
+      <div><a href="#pricing">Pricing</a> <a href="dashboard.html">Dashboard</a></div>
+    </nav>
+  </header>
 
   <main>
-    <h1>Overview</h1>
-    <ul id="pages">
+    <div id="logoblock">
+      <img src="versatiles.svg" alt="" width="118" height="136">
+      <div>
+        <h1>VersaMaps</h1>
+        <p><span>based</span> <span>on</span> <span>VersaTiles</span></p>
+      </div>
+    </div>
+
+    <h2 id="pricing">Pricing</h2>
+    <ul id="plans">
       <li>
-        <a href="tile-counter.html" target="_blank">
-          <h2>Tile counter</h2>
-          <p>Counts the satellite map tiles that load as you move and zoom, and logs them with date, time and coordinates.</p>
-        </a>
+        <svg viewBox="0 0 100 102" aria-hidden="true">
+          <path fill="#b9cf35" d="M50 5 90 28 50 51 10 28z"/><path fill="#93a813" d="M10 28 50 51V97L10 74z"/><path fill="#5f7000" d="M90 28V74L50 97V51z"/>
+        </svg>
+        <h3>VersaFree</h3>
       </li>
       <li>
-        <a href="dashboard.html" target="_blank">
-          <h2>Dashboard</h2>
-          <p>Shows when and where you loaded tiles in the tile counter, with charts, a heatmap and a preview of the customer area.</p>
-        </a>
+        <svg viewBox="0 0 100 102" aria-hidden="true">
+          <path fill="#b566ff" d="M50 5 90 28 50 51 10 28z"/><path fill="#9d35ff" d="M10 28 50 51V97L10 74z"/><path fill="#6b0075" d="M90 28V74L50 97V51z"/>
+        </svg>
+        <h3>VersaCore</h3>
       </li>
       <li>
-        <a href="versamaps.html" target="_blank">
-          <h2>VersaMaps</h2>
-          <p>The home page of VersaMaps, map hosting based on VersaTiles, with an overview of the plans.</p>
-        </a>
+        <svg viewBox="0 0 100 102" aria-hidden="true">
+          <path fill="#3a3a40" d="M50 5 90 28 50 51 10 28z"/><path fill="#111" d="M10 28 50 51V97L10 74z"/><path fill="#000" d="M90 28V74L50 97V51z"/>
+        </svg>
+        <h3>VersaBlack</h3>
       </li>
       <li>
-        <a href="pricing.html" target="_blank">
-          <h2>Pricing</h2>
-          <p>Drag a slider to see what your monthly tile requests would cost.</p>
-        </a>
+        <svg viewBox="0 0 100 102" aria-hidden="true">
+          <path fill="#2f8fe6" d="M50 5 90 28 50 51 10 28z"/><path fill="#0065bf" d="M10 28 50 51V97L10 74z"/><path fill="#006636" d="M90 28V74L50 97V51z"/>
+        </svg>
+        <h3>VersaCare</h3>
+        <p>Free for non-profit (<span lang="de">gemeinnützige</span>) organisations</p>
       </li>
     </ul>
+
+    <h2>What would you pay?</h2>
+    <p class="intro">Drag the slider to see your price.</p>
+    <div id="calculator">
+      <div id="result">
+        <p><label for="requests">Tile requests per month</label> <strong id="amount"></strong></p>
+        <p>Price per month <strong id="price"></strong></p>
+      </div>
+      <div id="bars" aria-hidden="true"></div>
+      <input id="requests" type="range" min="1" max="51" value="10" autocomplete="off">
+      <div id="scale" aria-hidden="true"><span>100,000</span><span>5 million +</span></div>
+    </div>
+    <table>
+      <thead><tr><th scope="col">Tile requests per month</th><th scope="col">Price per month</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Up to 100,000</th><td>€0</td></tr>
+        <tr><th scope="row">Up to 500,000</th><td>€7</td></tr>
+        <tr><th scope="row">Every further 100,000 (or part of it)</th><td>+ €1.40</td></tr>
+        <tr><th scope="row">More than 5,000,000</th><td>Custom contract</td></tr>
+      </tbody>
+    </table>
+
+    <h2>How many tiles does a map need?</h2>
+    <p class="intro">Move and zoom the map, and watch the tiles being counted.</p>
+    <!-- The low height makes the tile counter use its small panel. -->
+    <iframe id="counter" src="tile-counter.html" title="Tile counter" loading="lazy"></iframe>
   </main>
 
-  <footer>VersaMaps is based on <a href="https://versatiles.org" target="_blank">VersaTiles</a></footer>
+  <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
+  <script>
+    // One slider step is 100,000 tile requests. The step after 5 million means "custom contract".
+    const STEP = 100000;
+    const LAST_PRICED = 50;
+    const element = (id) => document.getElementById(id);
+    const slider = element('requests');
+
+    // Price in cents per month, or null for a custom contract.
+    function priceInCents(steps) {
+      if (steps > LAST_PRICED) return null;
+      if (steps <= 1) return 0;
+      return 700 + Math.max(0, steps - 5) * 140;
+    }
+
+    const bars = Array.from({ length: LAST_PRICED + 1 }, (_, index) => {
+      const cents = priceInCents(index + 1);
+      const bar = document.createElement('span');
+      bar.style.height = `${cents === null ? 100 : cents / priceInCents(LAST_PRICED) * 100}%`;
+      bar.classList.toggle('custom', cents === null);
+      return bar;
+    });
+    element('bars').append(...bars);
+
+    function render() {
+      const steps = Number(slider.value);
+      const cents = priceInCents(steps);
+      const amount = cents === null ? 'Over 5,000,000' : (steps * STEP).toLocaleString('en');
+      const price = cents === null ? 'Custom contract' : `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+      element('amount').textContent = amount;
+      element('price').textContent = price;
+      slider.setAttribute('aria-valuetext', `${amount} tile requests: ${price}`);
+      slider.style.setProperty('--fill', `${(steps - 1) / LAST_PRICED * 100}%`);
+      bars.forEach((bar, index) => bar.classList.toggle('on', index < steps));
+    }
+
+    slider.addEventListener('input', render);
+    render();
+  </script>
 </body>
 </html>
