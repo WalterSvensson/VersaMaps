@@ -65,7 +65,7 @@
     #result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
 
     /* The margin puts the middle of each bar above the slider position it belongs to. */
-    #bars { display: flex; align-items: flex-end; height: 180px; margin: 2rem calc(var(--thumb) * 0.51 - 1%) 0; }
+    #bars { display: flex; align-items: flex-end; height: 180px; margin: 2rem calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)) 0; }
     #bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid #26262b; border-radius: 4px 4px 0 0; background: #4a4a52; }
     #bars .on { background: #9d35ff; }
     #bars .custom { background: repeating-linear-gradient(45deg, #777 0 2px, #26262b 2px 5px); }
@@ -79,7 +79,9 @@
     #requests::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; }
     #requests:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
     #requests:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
-    #scale { display: flex; justify-content: space-between; color: #aaa; font-size: 0.875rem; }
+    #scale { position: relative; height: 1.2rem; color: #aaa; font-size: 0.875rem; }
+    #scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); transform: translateX(-50%); }
+    #scale span:last-child { right: 0; left: auto; transform: none; }
 
     table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
     th, td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #444; text-align: left; font-weight: 400; }
@@ -163,8 +165,8 @@
         <p>Price per month <strong id="price"></strong></p>
       </div>
       <div id="bars" aria-hidden="true"></div>
-      <input id="requests" type="range" min="1" max="51" value="10" autocomplete="off">
-      <div id="scale" aria-hidden="true"><span>100,000</span><span>5 million +</span></div>
+      <input id="requests" type="range" min="0" max="39" value="9" autocomplete="off">
+      <div id="scale" aria-hidden="true"></div>
     </div>
     <table>
       <thead><tr><th scope="col">Tile requests per month</th><th scope="col">Price per month</th></tr></thead>
@@ -172,7 +174,7 @@
         <tr><th scope="row">Up to 100,000</th><td>€0</td></tr>
         <tr><th scope="row">Up to 500,000</th><td>€7</td></tr>
         <tr><th scope="row">Every further 100,000 (or part of it)</th><td>+ €1.40</td></tr>
-        <tr><th scope="row">More than 5,000,000</th><td>Custom contract</td></tr>
+        <tr><th scope="row">More than 50,000,000</th><td>Custom contract</td></tr>
       </tbody>
     </table>
 
@@ -215,9 +217,16 @@
 
   <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
   <script>
-    // One slider step is 100,000 tile requests. The step after 5 million means "custom contract".
+    // Prices go up in steps of 100,000 tile requests. Above 50 million, there is a custom contract.
     const STEP = 100000;
-    const LAST_PRICED = 50;
+    const LAST_PRICED = 500; // steps
+    // The slider positions, in steps. They get coarser, so that small amounts are easy to choose too.
+    const POSITIONS = [];
+    for (const [end, distance] of [[10, 1], [50, 5], [100, 10], [LAST_PRICED, 25]]) {
+      while ((POSITIONS.at(-1) ?? 0) < end) POSITIONS.push((POSITIONS.at(-1) ?? 0) + distance);
+    }
+    POSITIONS.push(LAST_PRICED + 1); // custom contract
+    const LAST_POSITION = POSITIONS.length - 1;
     const element = (id) => document.getElementById(id);
     const slider = element('requests');
 
@@ -230,25 +239,34 @@
 
     const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
-    const bars = Array.from({ length: LAST_PRICED + 1 }, (_, index) => {
-      const cents = priceInCents(index + 1);
+    const bars = POSITIONS.map((steps) => {
+      const cents = priceInCents(steps);
       const bar = document.createElement('span');
-      bar.style.height = `${cents === null ? 100 : cents / priceInCents(LAST_PRICED) * 100}%`;
+      // The square root keeps the bars of small amounts visible.
+      bar.style.height = `${cents === null ? 100 : Math.sqrt(cents / priceInCents(LAST_PRICED)) * 100}%`;
       bar.classList.toggle('custom', cents === null);
       return bar;
     });
+    slider.max = LAST_POSITION;
+    element('calculator').style.setProperty('--last', LAST_POSITION);
     element('bars').append(...bars);
+    element('scale').append(...[[1, '100k'], [10, '1M'], [100, '10M'], [LAST_PRICED + 1, '50M +']].map(([steps, textContent]) => {
+      const label = Object.assign(document.createElement('span'), { textContent });
+      label.style.setProperty('--position', POSITIONS.indexOf(steps) / LAST_POSITION);
+      return label;
+    }));
 
     function render() {
-      const steps = Number(slider.value);
+      const position = Number(slider.value);
+      const steps = POSITIONS[position];
       const cents = priceInCents(steps);
-      const amount = cents === null ? 'Over 5,000,000' : (steps * STEP).toLocaleString('en');
+      const amount = cents === null ? 'Over 50,000,000' : (steps * STEP).toLocaleString('en');
       const price = priceText(cents);
       element('amount').textContent = amount;
       element('price').textContent = price;
       slider.setAttribute('aria-valuetext', `${amount} tile requests: ${price}`);
-      slider.style.setProperty('--fill', `${(steps - 1) / LAST_PRICED * 100}%`);
-      bars.forEach((bar, index) => bar.classList.toggle('on', index < steps));
+      slider.style.setProperty('--fill', `${position / LAST_POSITION * 100}%`);
+      bars.forEach((bar, index) => bar.classList.toggle('on', index <= position));
     }
 
     slider.addEventListener('input', render);
