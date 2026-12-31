@@ -86,6 +86,24 @@
     thead th { color: #aaa; font-size: 0.875rem; }
     th:last-child, td:last-child { color: #fff; text-align: right; }
 
+    #unit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+    #unit div { padding: 1.25rem; border-radius: 8px; background: #26262b; }
+    #unit h3 { margin: 0 0 0.5rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
+    #unit p { margin: 0; color: #aaa; font-size: 0.95rem; line-height: 1.5; }
+
+    #estimate { padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
+    #estimate label { display: block; color: #aaa; }
+    #estimate select { display: block; box-sizing: border-box; width: 100%; margin-top: 0.5rem; padding: 0.75rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
+    #estimate select:focus-visible { outline: 2px solid #9d35ff; outline-offset: 2px; }
+    #estimate p { margin: 0.75rem 0 0; color: #aaa; }
+    #estimate strong { display: block; color: #fff; font-weight: 600; line-height: 1.2; }
+    #session { margin: 1.5rem 0; }
+    #session strong { font-size: clamp(2.5rem, 10vw, 4rem); }
+    #totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+    #totals div { padding: 1rem 1.25rem; border-radius: 6px; background: #1b1b1f; color: #aaa; }
+    #totals strong { margin: 0.3rem 0 0.1rem; font-size: 1.6rem; }
+    #totals .price { margin: 0.75rem 0 0; color: #ccc; }
+
     #counter { display: block; box-sizing: border-box; width: 100%; height: 460px; border: 0; border-radius: 8px; background: #0b1a2a; }
 
     footer { padding: 2rem; border-top: 1px solid #444; color: #999; font-size: 0.85rem; text-align: center; }
@@ -158,7 +176,38 @@
       </tbody>
     </table>
 
-    <h2>How many tiles does a map need?</h2>
+    <h2>Why we count tile requests</h2>
+    <div id="unit">
+      <div>
+        <h3>What is a tile request?</h3>
+        <p>A digital map is made of many small square pieces, called tiles. When someone opens, moves or zooms a map, the pieces that are still missing are loaded. Each loaded tile is one tile request.</p>
+      </div>
+      <div>
+        <h3>The most transparent unit</h3>
+        <p>Tile requests are exactly what we deliver. They are easy to measure and to check, so you only pay for what your users really load. You can even count them yourself in the map below.</p>
+      </div>
+      <div>
+        <h3>Why not sessions?</h3>
+        <p>Paying per session seems easier, because you know how many users you have. But it hides what you pay for: a short look at a map costs as much as an hour of exploring. So we charge for tile requests, and help you estimate how many a typical session needs.</p>
+      </div>
+    </div>
+
+    <h2>How many tile requests will you need?</h2>
+    <p class="intro">Choose what your users do with the map.</p>
+    <div id="estimate">
+      <label>Type of map
+        <select id="usage" autocomplete="off"></select>
+      </label>
+      <p id="usage-text"></p>
+      <div id="session" role="status"><strong id="per-session"></strong> tile requests per session</div>
+      <div id="totals">
+        <div>1,000 sessions <strong id="tiles-thousand"></strong> tile requests <p class="price" id="price-thousand"></p></div>
+        <div>1 million sessions <strong id="tiles-million"></strong> tile requests <p class="price" id="price-million"></p></div>
+      </div>
+      <p>These are rough estimates for one user in one session. The real number depends on the screen size, the type of map and how much your users move it. Prices apply if all sessions are in the same month.</p>
+    </div>
+
+    <h2>Count tile requests yourself</h2>
     <p class="intro">Move and zoom the map, and watch the tiles being counted.</p>
     <!-- The low height makes the tile counter use its small panel. -->
     <iframe id="counter" src="tile-counter.html" title="Tile counter" loading="lazy"></iframe>
@@ -179,6 +228,8 @@
       return 700 + Math.max(0, steps - 5) * 140;
     }
 
+    const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+
     const bars = Array.from({ length: LAST_PRICED + 1 }, (_, index) => {
       const cents = priceInCents(index + 1);
       const bar = document.createElement('span');
@@ -192,7 +243,7 @@
       const steps = Number(slider.value);
       const cents = priceInCents(steps);
       const amount = cents === null ? 'Over 5,000,000' : (steps * STEP).toLocaleString('en');
-      const price = cents === null ? 'Custom contract' : `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+      const price = priceText(cents);
       element('amount').textContent = amount;
       element('price').textContent = price;
       slider.setAttribute('aria-valuetext', `${amount} tile requests: ${price}`);
@@ -202,6 +253,31 @@
 
     slider.addEventListener('input', render);
     render();
+
+    // Estimated tile requests of one user in one session
+    const USAGES = [
+      { name: 'Static map', text: 'Users look at one place and hardly move the map, for example on a contact page.', tiles: 15 },
+      { name: 'Store locator or weather map', text: 'Users zoom in and drag the map around a little.', tiles: 300 },
+      { name: 'Delivery tracker', text: 'The map keeps zooming and moving along with the delivery.', tiles: 1000 },
+      { name: 'Navigation or map exploration', text: 'Users move through the map for a long time, at many zoom levels.', tiles: 3000 }
+    ];
+    const usage = element('usage');
+    usage.append(...USAGES.map(({ name }, index) => new Option(name, index)));
+
+    function renderEstimate() {
+      const { text, tiles } = USAGES[usage.value];
+      element('usage-text').textContent = text;
+      element('per-session').textContent = tiles.toLocaleString('en');
+      for (const [id, sessions] of [['thousand', 1000], ['million', 1000000]]) {
+        const price = priceInCents(Math.ceil(tiles * sessions / STEP));
+        element(`tiles-${id}`).textContent = (tiles * sessions).toLocaleString('en');
+        element(`price-${id}`).textContent = `Price: ${priceText(price)}`;
+      }
+    }
+
+    usage.value = 1;
+    usage.addEventListener('change', renderEstimate);
+    renderEstimate();
   </script>
 </body>
 </html>
