@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Dashboard – VersaMaps</title>
-  <meta name="description" content="When and where map tiles were loaded">
+  <meta name="description" content="When and where map tiles were loaded, and what was searched for">
   <link rel="icon" type="image/svg+xml" href="versatiles.svg">
   <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
   <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
   <script src="tile-log.js"></script>
+  <script src="search-log.js"></script>
   <script src="demo-log.js"></script>
   <!-- Design and logo from https://github.com/versatiles-org/versatiles-website -->
   <style>
@@ -65,30 +66,41 @@
     .axis { margin-top: 0.35rem; }
     #tooltip { position: fixed; z-index: 5; padding: 0.35rem 0.6rem; border-radius: 4px; background: #fff; color: #222; font-size: 0.85rem; white-space: nowrap; pointer-events: none; }
 
+    #search-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+    #search-views > div { min-width: 0; }
+    #search-map, #cloud { height: min(55vh, 420px); border-radius: 6px; }
+    #search-map { background: #f5f5f5; color: #222; color-scheme: light; }
+    #cloud { position: relative; overflow: hidden; background: #1b1b1f; }
+    #cloud button { position: absolute; padding: 0; border: 0; border-radius: 4px; background: none; color: #c78bff; font-weight: 600; line-height: 1; white-space: nowrap; }
+    #cloud button:hover { color: #fff; }
+    #cloud .dim { color: #66666e; }
+    #cloud .chosen { background: #9d35ff; color: #fff; }
+    #focus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; min-height: 2.4rem; margin-top: 0.75rem; }
+    #delete-searches { margin-top: 1rem; }
     #heatmap { height: min(60vh, 520px); border-radius: 6px; background: #f5f5f5; color: #222; color-scheme: light; }
-    #timeline { --thumb: 26px; margin: 1.25rem 0 0.5rem; }
-    #timeline .chart { height: 70px; margin: 0 calc(var(--thumb) / 2); border-top: 0; }
-    #timeline .chart i { max-width: none; border-radius: 2px 2px 0 0; }
-    #timeline .chart > div { padding: 0 0.5px; }
-    #timeline .off i { background: #55555e; }
-    #range { position: relative; height: 72px; }
-    #range::before { content: ''; position: absolute; top: 17px; right: 0; left: 0; height: 6px; border-radius: 3px; background: #4a4a52; }
-    #range input { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 40px; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
-    #span, #length { position: absolute; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-    #span { top: 9px; left: var(--from); width: calc(var(--to) - var(--from)); height: 22px; }
-    #span::before { content: ''; position: absolute; inset: 5px 0; border-radius: 6px; background: #9d35ff; }
-    #length { top: 42px; left: clamp(4.5rem, calc((var(--from) + var(--to)) / 2), 100% - 4.5rem); box-sizing: border-box; padding: 0.3rem 0.8rem; border-radius: 1rem; background: #41305a; color: #fff; font-size: 0.85rem; white-space: nowrap; transform: translateX(-50%); }
-    #span:hover::before, #span:hover ~ #length, #length:hover { background: #7a28c8; }
-    #range.dragging * { cursor: grabbing; }
-    #range input:focus { outline: none; }
-    #range input::-webkit-slider-runnable-track { background: none; }
-    #range input::-moz-range-track { background: none; }
-    #range input::-webkit-slider-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; -webkit-appearance: none; }
-    #range input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; }
-    #range input:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 1px; }
-    #range input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 1px; }
-    #selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-    #selection strong { color: #fff; }
+    .timeline { --thumb: 26px; margin: 1.25rem 0 0.5rem; }
+    .timeline .chart { height: 70px; margin: 0 calc(var(--thumb) / 2); border-top: 0; }
+    .timeline .chart i { max-width: none; border-radius: 2px 2px 0 0; }
+    .timeline .chart > div { padding: 0 0.5px; }
+    .timeline .off i { background: #55555e; }
+    .range { position: relative; height: 72px; }
+    .range::before { content: ''; position: absolute; top: 17px; right: 0; left: 0; height: 6px; border-radius: 3px; background: #4a4a52; }
+    .range input { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 100%; height: 40px; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
+    .span, .length { position: absolute; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .span { top: 9px; left: var(--from); width: calc(var(--to) - var(--from)); height: 22px; }
+    .span::before { content: ''; position: absolute; inset: 5px 0; border-radius: 6px; background: #9d35ff; }
+    .length { top: 42px; left: clamp(4.5rem, calc((var(--from) + var(--to)) / 2), 100% - 4.5rem); box-sizing: border-box; padding: 0.3rem 0.8rem; border-radius: 1rem; background: #41305a; color: #fff; font-size: 0.85rem; white-space: nowrap; transform: translateX(-50%); }
+    .span:hover::before, .span:hover ~ .length, .length:hover { background: #7a28c8; }
+    .range.dragging * { cursor: grabbing; }
+    .range input:focus { outline: none; }
+    .range input::-webkit-slider-runnable-track { background: none; }
+    .range input::-moz-range-track { background: none; }
+    .range input::-webkit-slider-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; -webkit-appearance: none; }
+    .range input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; }
+    .range input:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 1px; }
+    .range input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 1px; }
+    .selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .selection strong { color: #fff; }
     #source-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
     select { box-sizing: border-box; max-width: 100%; padding: 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; font-size: 0.9rem; }
     #legend { width: 14rem; max-width: 100%; margin-bottom: 1rem; font-size: 0.85rem; }
@@ -130,6 +142,7 @@
       <p>Usage</p>
       <a href="#overview">Overview</a>
       <a href="#analysis">Analysis</a>
+      <a href="#geocoding">Geocoding</a>
       <p>Coming soon</p>
       <a class="soon" href="#keys">API keys</a>
       <a class="soon" href="#styles">Map styles</a>
@@ -180,21 +193,30 @@
             <div class="axis"><span>1×</span><span id="legend-max"></span></div>
           </div>
           <div id="heatmap"></div>
-          <div id="timeline">
-            <div class="chart" id="bins" role="img" aria-label="Tiles loaded over time"></div>
-            <div id="range">
-              <div id="span"></div>
-              <input id="from" type="range" min="0" aria-label="Start of the time range">
-              <input id="to" type="range" min="0" aria-label="End of the time range">
-              <div id="length" role="slider" tabindex="0" aria-label="Move the time range"></div>
-            </div>
-          </div>
-          <div id="selection">
-            <span><strong id="period"></strong><br><span id="period-tiles"></span></span>
-            <button id="all" type="button">Show all</button>
-          </div>
+          <div id="tile-timeline"></div>
         </div>
         <p class="note">Drag the two handles to set the length of the time range. Drag the bar between them, or the label below it, to move the range along the timeline.</p>
+      </section>
+
+      <section id="geocoding" hidden>
+        <h1>Geocoding</h1>
+        <div class="grid">
+          <div class="card">Search requests this month <span class="value" id="search-month"></span>
+            <div class="bar"><div id="search-quota"></div></div>
+            <p class="note" id="search-quota-text"></p></div>
+          <div class="card">Search requests today <span class="value" id="search-today"></span><p class="note" id="search-yesterday"></p></div>
+          <div class="card">Places found this month <span class="value" id="found-month"></span><p class="note" id="found-average"></p></div>
+        </div>
+        <div class="card">
+          <div id="search-views">
+            <div><h2>Where places were found</h2><div id="search-map"></div></div>
+            <div><h2>What was searched for</h2><div id="cloud"></div></div>
+          </div>
+          <div id="focus"><span id="focus-text" role="status"></span><button id="focus-clear" type="button">Show all terms</button></div>
+          <div id="search-timeline"></div>
+        </div>
+        <p class="note">Choose a word to see its places on the map, or a place on the map to see the words that led there. Larger words and circles stand for more searches. The time range works as in the heatmap.</p>
+        <button id="delete-searches" type="button">Delete search log</button>
       </section>
 
       <section id="keys" class="placeholder" hidden>
@@ -312,8 +334,27 @@
   <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
   <div id="tooltip" hidden></div>
 
+  <!-- A chart over time with a time range to choose, see createTimeline() -->
+  <template id="timeline-template">
+    <div class="timeline">
+      <div class="chart" role="img"></div>
+      <div class="range">
+        <div class="span"></div>
+        <input class="from" type="range" min="0" aria-label="Start of the time range">
+        <input class="to" type="range" min="0" aria-label="End of the time range">
+        <div class="length" role="slider" tabindex="0" aria-label="Move the time range"></div>
+      </div>
+    </div>
+    <div class="selection">
+      <span><strong class="period"></strong><br><span class="period-count"></span></span>
+      <button class="all" type="button">Show all</button>
+    </div>
+  </template>
+
   <script>
     const FREE_TILES = 100000; // per month, see index.html
+    const FREE_SEARCH_REQUESTS = 100000; // per month, see index.html
+    const MAX_WORDS = 40;
     const HOUR = 60 * MINUTE;
     const DAY = 24 * HOUR;
     const BIN_SIZES = [1, 2, 5, 10, 15, 30].map((n) => n * MINUTE).concat([1, 2, 3, 6, 12].map((n) => n * HOUR), DAY);
@@ -323,7 +364,9 @@
     const element = (id) => document.getElementById(id);
     const setText = (id, text) => { element(id).textContent = text; };
     const number = (value) => value.toLocaleString('en');
-    const tiles = (count) => `${number(count)} ${count === 1 ? 'tile' : 'tiles'}`;
+    const plural = (count, one, many) => `${number(count)} ${count === 1 ? one : many}`;
+    const tiles = (count) => plural(count, 'tile', 'tiles');
+    const searches = (count) => plural(count, 'search', 'searches');
     const megabytes = (bytes) => `${(bytes / 1e6).toLocaleString('en', { maximumFractionDigits: 1 })} MB`;
     const dateText = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const dayText = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -331,20 +374,21 @@
     // Midnight, some days before today
     const midnight = (daysAgo = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo).getTime(); };
 
-    let events = [];
+    let events = []; // loaded tiles
+    let searchLog = { requests: [], searches: [] };
     let demo = true; // the demo log is shown first
 
     // ---- Bar charts ----
 
     // Each bar is { label, count }. Pointing at a bar shows both.
-    function drawBars(chart, bars) {
+    function drawBars(chart, bars, unit = tiles) {
       const max = Math.max(1, ...bars.map(({ count }) => count));
       chart.replaceChildren(...bars.map(({ label, count }) => {
         const slot = document.createElement('div');
         const bar = document.createElement('i');
         bar.style.height = `${count / max * 100}%`;
         if (count) bar.style.minHeight = '2px';
-        slot.dataset.tip = `${label}: ${tiles(count)}`;
+        slot.dataset.tip = `${label}: ${unit(count)}`;
         slot.append(bar);
         return slot;
       }));
@@ -415,47 +459,7 @@
       drawChart('zooms', 'Tiles by zoom level', zooms, ['0 (world)', `${highest} (close)`]);
     }
 
-    // ---- Analysis: heatmap with a time range ----
-
-    const from = element('from');
-    const to = element('to');
-    let heatmap;
-    let edges = [0, MINUTE]; // the start of each bar of the timeline, and the end of the last one
-    const lastEdge = () => edges.length - 1;
-    const nearestEdge = (time) => edges.reduce((best, edge, i) => Math.abs(edge - time) < Math.abs(edges[best] - time) ? i : best, 0);
-
-    function renderTimeline() {
-      // Keep the chosen range when new tiles arrive. A handle at the end stays at the end.
-      const keepFrom = Number(from.value) > 0 ? edges[from.value] : null;
-      const keepTo = Number(to.value) < lastEdge() ? edges[to.value] : null;
-
-      const first = events[0]?.time ?? Date.now();
-      const end = (events.at(-1)?.time ?? Date.now()) + MINUTE;
-      const size = BIN_SIZES.find((bin) => (end - first) / bin < MAX_BINS - 1) ?? Math.ceil((end - first) / DAY / (MAX_BINS - 1)) * DAY;
-      const offset = new Date(first).getTimezoneOffset() * MINUTE;
-      const start = Math.floor((first - offset) / size) * size + offset; // on the full hour or day in local time
-      edges = [start];
-      while (edges.at(-1) < end) {
-        const next = new Date(start);
-        // Days are not always 24 hours long, because of summer time.
-        if (size >= DAY) next.setDate(next.getDate() + edges.length * size / DAY);
-        else next.setTime(start + edges.length * size);
-        edges.push(next.getTime());
-      }
-
-      const bars = edges.slice(0, -1).map((edge) => ({ label: size >= DAY ? dateText(edge) : `${dayText(edge)}, ${timeText(edge)}`, count: 0 }));
-      let index = 0;
-      for (const { time } of events) {
-        while (time >= edges[index + 1]) index++;
-        bars[index].count++;
-      }
-      drawBars(element('bins'), bars);
-
-      from.max = to.max = lastEdge();
-      from.value = keepFrom === null ? 0 : Math.min(nearestEdge(keepFrom), lastEdge() - 1);
-      to.value = keepTo === null ? lastEdge() : Math.max(nearestEdge(keepTo), Number(from.value) + 1);
-      renderRange();
-    }
+    // ---- Time range ----
 
     function lengthText(start, end) {
       // Whole days in local time, even if one of them has 23 or 25 hours
@@ -470,103 +474,278 @@
         .join(' ');
     }
 
-    // Moves the whole range, keeping its length. It stops at both ends of the timeline.
-    function moveRange(index) {
-      const length = Number(to.value) - Number(from.value);
-      const start = Math.max(0, Math.min(index, lastEdge() - length));
-      if (start === Number(from.value)) return;
-      from.value = start;
-      to.value = start + length;
-      renderRange();
-    }
+    // Fills root with a chart of events (each with a time) and a time range to choose.
+    // onRange gets the events in the range, each time one of them changes.
+    function createTimeline(root, { label, unit, countText, emptyText, onRange, onShowAll }) {
+      root.append(element('timeline-template').content.cloneNode(true));
+      const part = (name) => root.querySelector(`.${name}`);
+      const [chart, range, from, to, length] = ['chart', 'range', 'from', 'to', 'length'].map(part);
+      chart.setAttribute('aria-label', label);
 
-    function renderRange() {
-      const [a, b] = [Number(from.value), Number(to.value)];
-      const [start, end] = [edges[a], edges[b]];
-      const selected = events.filter(({ time }) => time >= start && time < end);
-      const text = (time) => `${dateText(time)}, ${timeText(time)}`;
+      let events = [];
+      let edges = [0, MINUTE]; // the start of each bar of the timeline, and the end of the last one
+      const lastEdge = () => edges.length - 1;
+      const nearestEdge = (time) => edges.reduce((best, edge, i) => Math.abs(edge - time) < Math.abs(edges[best] - time) ? i : best, 0);
 
-      [...element('bins').children].forEach((slot, i) => slot.classList.toggle('off', i < a || i >= b));
-      const position = (index) => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${index / lastEdge()})`;
-      element('range').style.setProperty('--from', position(a));
-      element('range').style.setProperty('--to', position(b));
-      from.style.zIndex = a > lastEdge() / 2 ? 1 : 'auto'; // the handle that can still move is on top
-      from.setAttribute('aria-valuetext', text(start));
-      to.setAttribute('aria-valuetext', text(end));
-      setText('length', `⟷ ${lengthText(start, end)}`);
-      element('length').setAttribute('aria-valuemin', 0);
-      element('length').setAttribute('aria-valuemax', lastEdge() - (b - a));
-      element('length').setAttribute('aria-valuenow', a);
-      element('length').setAttribute('aria-valuetext', `${lengthText(start, end)}, from ${text(start)} to ${text(end)}`);
-      setText('period', events.length ? `${text(start)} – ${text(end)}` : 'No tiles logged yet');
-      setText('period-tiles', `${tiles(selected.length)} loaded in this time`);
+      // Draws the bars again after the data has changed.
+      function update(newEvents) {
+        events = newEvents;
+        // Keep the chosen range when new tiles arrive. A handle at the end stays at the end.
+        const keepFrom = Number(from.value) > 0 ? edges[from.value] : null;
+        const keepTo = Number(to.value) < lastEdge() ? edges[to.value] : null;
 
-      const counts = new Map();
-      for (const { tile } of selected) counts.set(tile, (counts.get(tile) ?? 0) + 1);
-      const max = heatmap?.show(counts) ?? 0;
-      setText('legend-max', max > 1 ? `${number(max)}×` : '');
-    }
+        const first = events[0]?.time ?? Date.now();
+        const end = (events.at(-1)?.time ?? Date.now()) + MINUTE;
+        const size = BIN_SIZES.find((bin) => (end - first) / bin < MAX_BINS - 1) ?? Math.ceil((end - first) / DAY / (MAX_BINS - 1)) * DAY;
+        const offset = new Date(first).getTimezoneOffset() * MINUTE;
+        const start = Math.floor((first - offset) / size) * size + offset; // on the full hour or day in local time
+        edges = [start];
+        while (edges.at(-1) < end) {
+          const next = new Date(start);
+          // Days are not always 24 hours long, because of summer time.
+          if (size >= DAY) next.setDate(next.getDate() + edges.length * size / DAY);
+          else next.setTime(start + edges.length * size);
+          edges.push(next.getTime());
+        }
 
-    from.addEventListener('input', () => { from.value = Math.min(Number(from.value), Number(to.value) - 1); renderRange(); });
-    to.addEventListener('input', () => { to.value = Math.max(Number(to.value), Number(from.value) + 1); renderRange(); });
-    for (const id of ['span', 'length']) {
-      const grip = element(id);
-      grip.addEventListener('pointerdown', (event) => {
-        if (event.button) return;
-        const startX = event.clientX;
-        const startIndex = Number(from.value);
-        const step = element('bins').clientWidth / lastEdge();
-        const move = ({ clientX }) => moveRange(startIndex + Math.round((clientX - startX) / step));
-        const stop = () => {
-          grip.removeEventListener('pointermove', move);
-          element('range').classList.remove('dragging');
-        };
-        grip.setPointerCapture(event.pointerId);
-        grip.addEventListener('pointermove', move);
-        grip.addEventListener('lostpointercapture', stop, { once: true });
-        element('range').classList.add('dragging');
+        const bars = edges.slice(0, -1).map((edge) => ({ label: size >= DAY ? dateText(edge) : `${dayText(edge)}, ${timeText(edge)}`, count: 0 }));
+        let index = 0;
+        for (const { time } of events) {
+          while (time >= edges[index + 1]) index++;
+          bars[index].count++;
+        }
+        drawBars(chart, bars, unit);
+
+        from.max = to.max = lastEdge();
+        from.value = keepFrom === null ? 0 : Math.min(nearestEdge(keepFrom), lastEdge() - 1);
+        to.value = keepTo === null ? lastEdge() : Math.max(nearestEdge(keepTo), Number(from.value) + 1);
+        render();
+      }
+
+      // Moves the whole range, keeping its length. It stops at both ends of the timeline.
+      function moveRange(index) {
+        const size = Number(to.value) - Number(from.value);
+        const start = Math.max(0, Math.min(index, lastEdge() - size));
+        if (start === Number(from.value)) return;
+        from.value = start;
+        to.value = start + size;
+        render();
+      }
+
+      function render() {
+        const [a, b] = [Number(from.value), Number(to.value)];
+        const [start, end] = [edges[a], edges[b]];
+        const selected = events.filter(({ time }) => time >= start && time < end);
+        const text = (time) => `${dateText(time)}, ${timeText(time)}`;
+
+        [...chart.children].forEach((slot, i) => slot.classList.toggle('off', i < a || i >= b));
+        const position = (index) => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${index / lastEdge()})`;
+        range.style.setProperty('--from', position(a));
+        range.style.setProperty('--to', position(b));
+        from.style.zIndex = a > lastEdge() / 2 ? 1 : 'auto'; // the handle that can still move is on top
+        from.setAttribute('aria-valuetext', text(start));
+        to.setAttribute('aria-valuetext', text(end));
+        length.textContent = `⟷ ${lengthText(start, end)}`;
+        length.setAttribute('aria-valuemin', 0);
+        length.setAttribute('aria-valuemax', lastEdge() - (b - a));
+        length.setAttribute('aria-valuenow', a);
+        length.setAttribute('aria-valuetext', `${lengthText(start, end)}, from ${text(start)} to ${text(end)}`);
+        part('period').textContent = events.length ? `${text(start)} – ${text(end)}` : emptyText;
+        part('period-count').textContent = countText(selected.length);
+        onRange(selected);
+      }
+
+      from.addEventListener('input', () => { from.value = Math.min(Number(from.value), Number(to.value) - 1); render(); });
+      to.addEventListener('input', () => { to.value = Math.max(Number(to.value), Number(from.value) + 1); render(); });
+      for (const grip of [part('span'), length]) {
+        grip.addEventListener('pointerdown', (event) => {
+          if (event.button) return;
+          const startX = event.clientX;
+          const startIndex = Number(from.value);
+          const step = chart.clientWidth / lastEdge();
+          const move = ({ clientX }) => moveRange(startIndex + Math.round((clientX - startX) / step));
+          const stop = () => {
+            grip.removeEventListener('pointermove', move);
+            range.classList.remove('dragging');
+          };
+          grip.setPointerCapture(event.pointerId);
+          grip.addEventListener('pointermove', move);
+          grip.addEventListener('lostpointercapture', stop, { once: true });
+          range.classList.add('dragging');
+        });
+      }
+      length.addEventListener('keydown', (event) => {
+        const [a, b] = [Number(from.value), Number(to.value)];
+        const target = { ArrowLeft: a - 1, ArrowDown: a - 1, ArrowRight: a + 1, ArrowUp: a + 1, PageDown: a - (b - a), PageUp: b, Home: 0, End: lastEdge() }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        moveRange(target);
       });
-    }
-    element('length').addEventListener('keydown', (event) => {
-      const [a, b] = [Number(from.value), Number(to.value)];
-      const target = { ArrowLeft: a - 1, ArrowDown: a - 1, ArrowRight: a + 1, ArrowUp: a + 1, PageDown: a - (b - a), PageUp: b, Home: 0, End: lastEdge() }[event.key];
-      if (target === undefined) return;
-      event.preventDefault();
-      moveRange(target);
-    });
-    element('all').addEventListener('click', () => {
-      resetRange();
-      renderRange();
-      if (demo) heatmap?.map.flyTo(GERMANY);
-    });
+      part('all').addEventListener('click', () => {
+        reset();
+        render();
+        onShowAll();
+      });
 
-    function resetRange() {
-      from.value = 0;
-      to.value = lastEdge();
+      function reset() {
+        from.value = 0;
+        to.value = lastEdge();
+      }
+
+      return { update, render, reset };
     }
 
+    // ---- Analysis: heatmap ----
+
+    let heatmap;
+    const tileTimeline = createTimeline(element('tile-timeline'), {
+      label: 'Tiles loaded over time',
+      unit: tiles,
+      countText: (count) => `${tiles(count)} loaded in this time`,
+      emptyText: 'No tiles logged yet',
+      onRange(selected) {
+        const counts = new Map();
+        for (const { tile } of selected) counts.set(tile, (counts.get(tile) ?? 0) + 1);
+        const max = heatmap?.show(counts) ?? 0;
+        setText('legend-max', max > 1 ? `${number(max)}×` : '');
+      },
+      onShowAll() { if (demo) heatmap?.map.flyTo(GERMANY); }
+    });
     element('ramp').style.background = HEAT_GRADIENT;
+
+    // ---- Geocoding: map and word cloud ----
+
+    let searchMap;
+    let found = []; // the searches in the chosen time range
+    let searchFrame;
+    let focus = null; // { type: 'term' or 'place', key, name }
+    const isInFocus = (search) => !focus || (focus.type === 'term' ? termKey(search.term) : placeKey(search)) === focus.key;
+
+    const searchTimeline = createTimeline(element('search-timeline'), {
+      label: 'Searches over time',
+      unit: searches,
+      countText: (count) => `${searches(count)} in this time`,
+      emptyText: 'No searches logged yet',
+      onRange(selected) {
+        found = selected;
+        // At most once per frame, so that dragging stays smooth
+        cancelAnimationFrame(searchFrame);
+        searchFrame = requestAnimationFrame(renderSearches);
+      },
+      onShowAll() { setFocus(null); }
+    });
+
+    function renderSearchStats() {
+      const now = new Date();
+      const month = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      const requests = (start, end = Infinity) => searchLog.requests.reduce((sum, { time, count }) => time >= start && time < end ? sum + count : sum, 0);
+      const places = searchLog.searches.filter(({ time }) => time >= month).length;
+      setText('search-month', number(requests(month)));
+      element('search-quota').style.width = `${Math.min(100, requests(month) / FREE_SEARCH_REQUESTS * 100)}%`;
+      setText('search-quota-text', `of ${number(FREE_SEARCH_REQUESTS)} free search requests`);
+      setText('search-today', number(requests(midnight())));
+      setText('search-yesterday', `Yesterday: ${number(requests(midnight(1), midnight()))}`);
+      setText('found-month', number(places));
+      setText('found-average', places ? `${(requests(month) / places).toLocaleString('en', { maximumFractionDigits: 1 })} search requests per place on average` : '');
+    }
+
+    function renderSearches() {
+      if (element('geocoding').hidden) return; // the word cloud needs a width
+      const words = new Map();
+      for (const search of found) {
+        const key = termKey(search.term);
+        const word = words.get(key) ?? { key, text: search.term, count: 0, inFocus: false };
+        word.count++;
+        word.inFocus ||= isInFocus(search);
+        words.set(key, word);
+      }
+      const list = [...words.values()].sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : 1));
+      drawWordCloud(element('cloud'), list.filter((word, index) => index < MAX_WORDS || (focus && word.inFocus)).map((word) => ({
+        ...word,
+        state: !focus ? '' : !word.inFocus ? 'dim' : focus.type === 'term' ? 'chosen' : ''
+      })));
+      tooltip.hidden = true;
+      searchMap?.show(found, isInFocus);
+
+      const count = found.filter(isInFocus).length;
+      setText('focus-text', focus ? `${focus.type === 'term' ? 'Search term' : 'Place'} “${focus.name}”: ${searches(count)} in this time` : `${plural(list.length, 'different search term', 'different search terms')}${list.length > MAX_WORDS ? `, the ${MAX_WORDS} most frequent are shown` : ''}`);
+      element('focus-clear').hidden = !focus;
+    }
+
+    function setFocus(value) {
+      focus = value;
+      renderSearches();
+      if (!searchMap) return;
+      const places = found.filter(isInFocus);
+      if (focus?.type === 'place') return; // the map is already there
+      if (!places.length || (!focus && demo)) {
+        searchMap.map.flyTo(GERMANY);
+        return;
+      }
+      const bounds = new maplibregl.LngLatBounds();
+      for (const { longitude, latitude } of places) bounds.extend([longitude, latitude]);
+      searchMap.map.fitBounds(bounds, { padding: 50, maxZoom: 10 });
+    }
+
+    element('cloud').addEventListener('click', ({ target }) => {
+      const key = target.dataset.key;
+      if (key === undefined) return;
+      const isChosen = focus?.type === 'term' && focus.key === key;
+      setFocus(isChosen ? null : { type: 'term', key, name: target.textContent });
+      // The words were drawn again. Keep the keyboard focus on the same one.
+      [...element('cloud').children].find((word) => word.dataset.key === key)?.focus({ preventScroll: true });
+    });
+    element('focus-clear').addEventListener('click', () => setFocus(null));
+    let cloudWidth = 0;
+    new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width === cloudWidth) return;
+      cloudWidth = contentRect.width;
+      renderSearches();
+    }).observe(element('cloud'));
 
     // ---- Data and navigation ----
 
-    function load() {
-      events = demo ? createDemoLog() : readEvents();
-      element('source').value = demo ? 'demo' : 'own';
+    const currentSection = () => document.querySelector('main > section:not([hidden])').id;
+
+    function renderMessage() {
+      const isGeocoding = currentSection() === 'geocoding';
+      const isEmpty = isGeocoding ? !searchLog.searches.length && !searchLog.requests.length : !events.length;
       element('message').firstElementChild.innerHTML = demo
         ? 'This is a made-up demo log, not your own data.'
-        : events.length ? 'This is your own log, saved in this browser.' : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
+        : !isEmpty ? 'This is your own log, saved in this browser.'
+        : isGeocoding ? 'No searches logged yet. Search for a place in the <a href="geocoding.html">search counter</a> first, or look at the demo log.'
+        : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
       setText('switch', demo ? 'Show my own log' : 'Show demo log');
+    }
+
+    function load() {
+      events = demo ? createDemoLog() : readEvents();
+      searchLog = demo ? createDemoSearchLog() : readSearchLog();
+      element('source').value = demo ? 'demo' : 'own';
       element('delete').hidden = demo || !events.length;
+      element('delete-searches').hidden = demo || (!searchLog.searches.length && !searchLog.requests.length);
+      renderMessage();
       renderOverview();
-      renderTimeline();
+      tileTimeline.update(events);
+      renderSearchStats();
+      searchTimeline.update(searchLog.searches);
     }
 
     function setDemo(value) {
       demo = value;
-      resetRange();
+      focus = null;
+      tileTimeline.reset();
+      searchTimeline.reset();
       load();
       if (demo) heatmap?.map.jumpTo(GERMANY);
+      setFocus(null);
     }
+    element('delete-searches').addEventListener('click', () => {
+      if (!confirm('Delete your own log of all searches? This cannot be undone.')) return;
+      deleteSearchLog();
+      setDemo(false);
+      scrollTo(0, 0);
+    });
     element('delete').addEventListener('click', () => {
       if (!confirm('Delete your own log of all loaded tiles? This cannot be undone.')) return;
       deleteLog();
@@ -587,8 +766,16 @@
       scrollTo(0, 0);
       if (current.id === 'analysis' && !heatmap) { // loads map tiles, so only when needed
         heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true, ...(demo && GERMANY) });
-        renderRange();
+        tileTimeline.render();
       }
+      if (current.id === 'geocoding') {
+        searchMap ??= createSearchMap({ container: 'search-map', cooperativeGestures: true, ...GERMANY }, (key) => {
+          const place = found.find((search) => placeKey(search) === key);
+          if (place || focus) setFocus(place ? { type: 'place', key, name: place.place } : null);
+        });
+        renderSearches();
+      }
+      renderMessage();
     }
 
     window.addEventListener('hashchange', navigate);

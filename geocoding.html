@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/versatiles-geocoder/versatiles-geocoder.css">
   <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
   <script src="https://tiles.versatiles.org/assets/lib/versatiles-geocoder/versatiles-geocoder.js"></script>
+  <script src="search-log.js"></script>
   <style>
     html, body, #map { height: 100%; margin: 0; }
     body { background: #f9f4ee; font: 14px/1.4 system-ui, sans-serif; }
@@ -25,6 +26,8 @@
     #panel li b { font-weight: 700; }
     #searches li { display: block; margin-bottom: 4px; }
     #searches b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #log { margin: 10px 0; color: #555; font-size: 12px; }
+    #log a { color: inherit; }
     #details summary { display: none; }
     /* Small screens show only the count. The rest opens on demand. */
     @media (max-width: 40rem), (max-height: 30rem) {
@@ -56,6 +59,7 @@
       <div id="searches-block" hidden>
         <ul id="searches" aria-label="The latest finished searches"></ul>
       </div>
+      <p id="log">Your searches are saved in this browser only. <a href="dashboard.html#geocoding">See them in the dashboard</a></p>
       <button id="restart" type="button">Start again</button>
     </details>
   </div>
@@ -70,7 +74,7 @@
     smallScreen.addEventListener('change', fitDetails);
     fitDetails();
 
-    // Everything is counted in this page only. Nothing is saved.
+    // These numbers start at 0 each time. The log for the dashboard is kept, see search-log.js.
     const newCounts = () => ({ typed: 0, deleted: 0, chosen: 0, requests: 0 });
     const total = newCounts();
     let current = newCounts(); // the search that is not finished yet
@@ -101,9 +105,17 @@
     // The search field waits for a short pause in typing before it asks the server,
     // so there are fewer requests than characters.
     const originalFetch = window.fetch;
-    window.fetch = (resource, options) => {
-      if (new URL(resource.url ?? resource, location).hostname === 'geocode.versatiles.org') count('requests');
-      return originalFetch(resource, options);
+    let features = []; // the places in the list of results
+    window.fetch = async (resource, options) => {
+      const isSearch = new URL(resource.url ?? resource, location).hostname === 'geocode.versatiles.org';
+      if (isSearch) {
+        count('requests');
+        recordSearchRequest();
+      }
+      const response = await originalFetch(resource, options);
+      // An answer that is outdated or broken leaves the list as it is.
+      if (isSearch && response.ok) features = (await response.clone().json().catch(() => null))?.features ?? features;
+      return response;
     };
 
     const map = new maplibregl.Map({
@@ -118,6 +130,7 @@
     const search = document.querySelector('.versatiles-geocoder');
     const input = search.querySelector('input');
     let length = 0;
+    let term = ''; // what the user typed
 
     // Each change of the text is one interaction. Pasting a whole text also counts as one.
     input.addEventListener('input', ({ inputType = '' }) => {
@@ -125,10 +138,13 @@
       const isDeleted = inputType.startsWith('delete') || (inputType === 'insertCompositionText' && input.value.length < length);
       count(isDeleted ? 'deleted' : 'typed');
       length = input.value.length;
+      term = input.value.trim();
     });
 
     // Runs after the search field has handled the choice and filled in the name of the place.
-    function resultChosen() {
+    function resultChosen(index) {
+      const [longitude, latitude] = features[index].geometry.coordinates;
+      recordSearch(term, input.value, longitude, latitude);
       length = input.value.length;
       count('chosen');
       searches.unshift({ name: input.value, counts: current });
@@ -136,11 +152,15 @@
       current = newCounts();
       render();
     }
+    const results = () => [...search.querySelectorAll('.versatiles-geocoder-result')];
     search.addEventListener('click', (event) => {
-      if (event.target.closest('.versatiles-geocoder-result')) resultChosen();
+      const result = event.target.closest('.versatiles-geocoder-result');
+      if (result) resultChosen(results().indexOf(result));
     });
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && input.value.trim().length >= 3 && search.querySelector('.versatiles-geocoder-result')) resultChosen();
+      if (event.key !== 'Enter' || input.value.trim().length < 3 || !results().length) return;
+      // Without a highlighted result, Enter chooses the first one.
+      resultChosen(Math.max(0, results().findIndex((result) => result.classList.contains('is-highlighted'))));
     });
 
     new ResizeObserver(() => {
