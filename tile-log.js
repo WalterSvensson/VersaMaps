@@ -71,8 +71,8 @@ function toFeature({ z, x, y, sum }, max) {
   const [west, east, north, south] = [longitude(x), longitude(x + 1), latitude(y), latitude(y + 1)];
   return {
     type: 'Feature',
-    // The scale is logarithmic, so that a few very popular places do not turn all others blue.
-    properties: { sum, heat: max > 1 ? Math.log(sum) / Math.log(max) : 0 },
+    // The square root keeps a few very popular places from turning all others blue.
+    properties: { sum, heat: max > 1 ? (Math.sqrt(sum) - 1) / (Math.sqrt(max) - 1) : 0 },
     geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] }
   };
 }
@@ -111,6 +111,7 @@ function createHeatmap(options) {
   map.on('mouseleave', 'heat', () => popup.remove());
 
   return {
+    map,
     show(counts) {
       const areas = toAreas(counts);
       const max = areas.reduce((highest, { sum }) => Math.max(highest, sum), 0);

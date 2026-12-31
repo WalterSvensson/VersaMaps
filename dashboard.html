@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.css">
   <script src="https://tiles.versatiles.org/assets/lib/maplibre-gl/maplibre-gl.js"></script>
   <script src="tile-log.js"></script>
+  <script src="demo-log.js"></script>
   <!-- Design and logo from https://github.com/versatiles-org/versatiles-website -->
   <style>
     [hidden] { display: none !important; }
@@ -67,6 +68,7 @@
     #timeline { --thumb: 26px; margin: 1.25rem 0 0.5rem; }
     #timeline .chart { height: 70px; margin: 0 calc(var(--thumb) / 2); border-top: 0; }
     #timeline .chart i { max-width: none; border-radius: 2px 2px 0 0; }
+    #timeline .chart > div { padding: 0 0.5px; }
     #timeline .off i { background: #55555e; }
     #range { position: relative; height: 40px; }
     #range::before { content: ''; position: absolute; top: 17px; right: 0; left: 0; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #4a4a52 var(--from), #9d35ff var(--from) var(--to), #4a4a52 var(--to)); }
@@ -80,6 +82,12 @@
     #range input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 1px; }
     #selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
     #selection strong { color: #fff; }
+    #source-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+    select { box-sizing: border-box; max-width: 100%; padding: 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; font-size: 0.9rem; }
+    #stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem; margin-top: 1rem; }
+    #stories button { text-align: left; }
+    #stories button[aria-pressed="true"] { border-color: #9d35ff; background: #41305a; }
+    #stories span { display: block; color: #aaa; font-size: 0.8rem; }
     #legend { width: 14rem; max-width: 100%; margin-bottom: 1rem; font-size: 0.85rem; }
     #ramp { height: 10px; margin: 0.3rem 0; border-radius: 3px; }
 
@@ -133,7 +141,7 @@
     <main>
       <div id="message" class="card" role="status">
         <p></p>
-        <button id="example" type="button"></button>
+        <button id="switch" type="button"></button>
       </div>
 
       <section id="overview">
@@ -158,6 +166,12 @@
         <h1>Analysis</h1>
         <div class="card">
           <h2>Where tiles were loaded</h2>
+          <label id="source-label">Data
+            <select id="source" autocomplete="off">
+              <option value="own">My own log</option>
+              <option value="demo">Demo log: Germany, 3 months</option>
+            </select>
+          </label>
           <div id="legend">
             How often a place was loaded
             <div id="ramp"></div>
@@ -175,6 +189,11 @@
             <span><strong id="period"></strong><br><span id="period-tiles"></span></span>
             <button id="all" type="button">Show all</button>
           </div>
+        </div>
+        <div id="news" class="card">
+          <h2>Made-up news in the demo</h2>
+          <p class="note">Choose a story to see where users looked at that time.</p>
+          <div id="stories"></div>
         </div>
         <p class="note">Drag the two handles to choose a time range.</p>
       </section>
@@ -315,7 +334,8 @@
     const HOUR = 60 * MINUTE;
     const DAY = 24 * HOUR;
     const BIN_SIZES = [1, 2, 5, 10, 15, 30].map((n) => n * MINUTE).concat([1, 2, 3, 6, 12].map((n) => n * HOUR), DAY);
-    const MAX_BINS = 60;
+    const MAX_BINS = 100;
+    const GERMANY = { center: [10.4, 51.2], zoom: 4.7 };
 
     const element = (id) => document.getElementById(id);
     const setText = (id, text) => { element(id).textContent = text; };
@@ -329,7 +349,8 @@
     const midnight = (daysAgo = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo).getTime(); };
 
     let events = [];
-    let example = false;
+    let demo = false;
+    let stories = [];
 
     // ---- Bar charts ----
 
@@ -417,47 +438,62 @@
     const from = element('from');
     const to = element('to');
     let heatmap;
-    let timeline = { start: 0, size: MINUTE, bins: 1 };
-    const binStart = (index) => timeline.start + index * timeline.size;
+    let edges = [0, MINUTE]; // the start of each bar of the timeline, and the end of the last one
+    const lastEdge = () => edges.length - 1;
+    const nearestEdge = (time) => edges.reduce((best, edge, i) => Math.abs(edge - time) < Math.abs(edges[best] - time) ? i : best, 0);
 
     function renderTimeline() {
       // Keep the chosen range when new tiles arrive. A handle at the end stays at the end.
-      const keepFrom = Number(from.value) > 0 ? binStart(Number(from.value)) : null;
-      const keepTo = Number(to.value) < timeline.bins ? binStart(Number(to.value)) : null;
+      const keepFrom = Number(from.value) > 0 ? edges[from.value] : null;
+      const keepTo = Number(to.value) < lastEdge() ? edges[to.value] : null;
 
       const first = events[0]?.time ?? Date.now();
       const end = (events.at(-1)?.time ?? Date.now()) + MINUTE;
       const size = BIN_SIZES.find((bin) => (end - first) / bin < MAX_BINS - 1) ?? Math.ceil((end - first) / DAY / (MAX_BINS - 1)) * DAY;
       const offset = new Date(first).getTimezoneOffset() * MINUTE;
       const start = Math.floor((first - offset) / size) * size + offset; // on the full hour or day in local time
-      timeline = { start, size, bins: Math.ceil((end - start) / size) };
+      edges = [start];
+      while (edges.at(-1) < end) {
+        const next = new Date(start);
+        // Days are not always 24 hours long, because of summer time.
+        if (size >= DAY) next.setDate(next.getDate() + edges.length * size / DAY);
+        else next.setTime(start + edges.length * size);
+        edges.push(next.getTime());
+      }
 
-      const counts = Array(timeline.bins).fill(0);
-      for (const { time } of events) counts[Math.floor((time - start) / size)]++;
-      drawBars(element('bins'), counts.map((count, i) => ({ label: `${dayText(binStart(i))}, ${timeText(binStart(i))}`, count })));
+      const bars = edges.slice(0, -1).map((edge) => ({ label: size >= DAY ? dateText(edge) : `${dayText(edge)}, ${timeText(edge)}`, count: 0 }));
+      let index = 0;
+      for (const { time } of events) {
+        while (time >= edges[index + 1]) index++;
+        bars[index].count++;
+      }
+      drawBars(element('bins'), bars);
 
-      from.max = to.max = timeline.bins;
-      const toIndex = (time) => Math.round((time - start) / size);
-      from.value = keepFrom === null ? 0 : Math.min(toIndex(keepFrom), timeline.bins - 1);
-      to.value = keepTo === null ? timeline.bins : Math.max(toIndex(keepTo), Number(from.value) + 1);
+      from.max = to.max = lastEdge();
+      from.value = keepFrom === null ? 0 : Math.min(nearestEdge(keepFrom), lastEdge() - 1);
+      to.value = keepTo === null ? lastEdge() : Math.max(nearestEdge(keepTo), Number(from.value) + 1);
       renderRange();
     }
 
     function renderRange() {
       const [a, b] = [Number(from.value), Number(to.value)];
-      const [start, end] = [binStart(a), binStart(b)];
+      const [start, end] = [edges[a], edges[b]];
       const selected = events.filter(({ time }) => time >= start && time < end);
       const text = (time) => `${dateText(time)}, ${timeText(time)}`;
 
       [...element('bins').children].forEach((slot, i) => slot.classList.toggle('off', i < a || i >= b));
-      const position = (index) => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${index / timeline.bins})`;
+      const position = (index) => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${index / lastEdge()})`;
       element('range').style.setProperty('--from', position(a));
       element('range').style.setProperty('--to', position(b));
-      from.style.zIndex = a > timeline.bins / 2 ? 1 : 0; // the handle that can still move is on top
+      from.style.zIndex = a > lastEdge() / 2 ? 1 : 0; // the handle that can still move is on top
       from.setAttribute('aria-valuetext', text(start));
       to.setAttribute('aria-valuetext', text(end));
       setText('period', events.length ? `${text(start)} – ${text(end)}` : 'No tiles logged yet');
       setText('period-tiles', `${tiles(selected.length)} loaded in this time`);
+
+      [...element('stories').children].forEach((button, i) => {
+        button.setAttribute('aria-pressed', nearestEdge(stories[i].start) === a && nearestEdge(stories[i].end) === b);
+      });
 
       const counts = new Map();
       for (const { tile } of selected) counts.set(tile, (counts.get(tile) ?? 0) + 1);
@@ -467,7 +503,32 @@
 
     from.addEventListener('input', () => { from.value = Math.min(Number(from.value), Number(to.value) - 1); renderRange(); });
     to.addEventListener('input', () => { to.value = Math.max(Number(to.value), Number(from.value) + 1); renderRange(); });
-    element('all').addEventListener('click', () => { from.value = 0; to.value = timeline.bins; renderRange(); });
+    element('all').addEventListener('click', () => {
+      resetRange();
+      renderRange();
+      if (demo) heatmap?.map.flyTo(GERMANY);
+    });
+
+    function resetRange() {
+      from.value = 0;
+      to.value = lastEdge();
+    }
+
+    function renderStories() {
+      element('news').hidden = !demo;
+      element('stories').replaceChildren(...stories.map(({ title, start, end, center }) => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: title });
+        button.append(Object.assign(document.createElement('span'), { textContent: `${dayText(start)} – ${dayText(end - 1)}` }));
+        button.addEventListener('click', () => {
+          from.value = nearestEdge(start);
+          to.value = nearestEdge(end);
+          renderRange();
+          heatmap?.map.flyTo({ center, zoom: 5.7 });
+          element('heatmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        return button;
+      }));
+    }
     element('ramp').style.background = HEAT_GRADIENT;
 
     // ---- Log ----
@@ -481,13 +542,13 @@
       }));
       setText('log-title', events.length > LOG_ROWS ? `Latest ${LOG_ROWS} of ${tiles(events.length)}` : tiles(events.length));
       element('download').disabled = !events.length;
-      element('delete').disabled = example || !events.length;
+      element('delete').disabled = demo || !events.length;
     }
 
     element('download').addEventListener('click', () => {
       const lines = events.map(({ time, tile, bytes }) => [new Date(time).toISOString(), ...tile.split('/'), bytes].join(','));
       const url = URL.createObjectURL(new Blob([['time,z,x,y,bytes', ...lines, ''].join('\n')], { type: 'text/csv' }));
-      Object.assign(document.createElement('a'), { href: url, download: example ? 'example-tiles.csv' : 'tiles.csv' }).click();
+      Object.assign(document.createElement('a'), { href: url, download: demo ? 'demo-tiles.csv' : 'tiles.csv' }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     element('delete').addEventListener('click', () => {
@@ -498,45 +559,28 @@
 
     // ---- Data and navigation ----
 
-    // Made-up visits of the last two weeks, to try the dashboard. They are never saved.
-    function exampleEvents() {
-      const cities = [[13.4, 52.5], [13.4, 52.5], [2.35, 48.86], [-0.13, 51.5], [-74, 40.7]];
-      const pick = (list) => list[Math.floor(Math.random() * list.length)];
-      const result = [];
-      for (let visit = 0; visit < 150; visit++) {
-        let time = midnight(Math.floor(Math.random() * 14)) + (7 + Math.random() * 8 + Math.random() * 7) * HOUR;
-        const [longitude, latitude] = pick(cities);
-        const sine = Math.sin(latitude * Math.PI / 180);
-        for (let zoom = 3; zoom <= 4 + Math.random() * 6; zoom++) {
-          const x = Math.floor((longitude / 360 + 0.5) * 2 ** zoom);
-          const y = Math.floor((0.5 - Math.log((1 + sine) / (1 - sine)) / (4 * Math.PI)) * 2 ** zoom);
-          for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-            result.push({ time: Math.floor(time / MINUTE) * MINUTE, tile: `${zoom}/${x + dx}/${y + dy}`, zoom, bytes: 20000 + Math.floor(Math.random() * 50000) });
-          }
-          time += MINUTE;
-        }
-      }
-      return result.filter(({ time }) => time <= Date.now()).sort((a, b) => a.time - b.time);
-    }
-
     function load() {
-      events = example ? exampleEvents() : readEvents();
-      element('message').hidden = !example && events.length > 0;
-      element('message').firstElementChild.innerHTML = example
-        ? 'This is made-up example data, not your own.'
-        : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at example data.';
-      setText('example', example ? 'Show my own data' : 'Show example data');
+      ({ events, stories } = demo ? createDemoLog() : { events: readEvents(), stories: [] });
+      element('source').value = demo ? 'demo' : 'own';
+      element('message').hidden = !demo && events.length > 0;
+      element('message').firstElementChild.innerHTML = demo
+        ? 'This is a made-up demo log, not your own data.'
+        : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
+      setText('switch', demo ? 'Show my own log' : 'Show demo log');
       renderOverview();
+      renderStories();
       renderTimeline();
       renderLog();
     }
 
-    element('example').addEventListener('click', () => {
-      example = !example;
-      from.value = 0;
-      to.value = timeline.bins;
+    function setDemo(value) {
+      demo = value;
+      resetRange();
       load();
-    });
+      if (demo) heatmap?.map.jumpTo(GERMANY);
+    }
+    element('switch').addEventListener('click', () => setDemo(!demo));
+    element('source').addEventListener('change', (event) => setDemo(event.target.value === 'demo'));
 
     function navigate() {
       const sections = [...document.querySelectorAll('main > section')];
@@ -548,13 +592,13 @@
       }
       scrollTo(0, 0);
       if (current.id === 'analysis' && !heatmap) { // loads map tiles, so only when needed
-        heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true });
+        heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true, ...(demo && GERMANY) });
         renderRange();
       }
     }
 
     window.addEventListener('hashchange', navigate);
-    onLogChange(() => { if (!example) load(); });
+    onLogChange(() => { if (!demo) load(); });
     load();
     navigate();
   </script>
