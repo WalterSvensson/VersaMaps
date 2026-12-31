@@ -98,7 +98,6 @@
     th, td { padding: 0.55rem 0.5rem; border-bottom: 1px solid #44444b; text-align: left; white-space: nowrap; }
     th { color: #aaa; font-size: 0.85rem; font-weight: 400; }
     .number { text-align: right; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
 
     /* Parts of the customer area that do not work yet */
     .placeholder h1::after { content: 'Coming soon'; margin-left: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 1rem; background: #44444b; color: #ddd; font-size: 0.8rem; vertical-align: middle; }
@@ -130,7 +129,6 @@
       <p>Usage</p>
       <a href="#overview">Overview</a>
       <a href="#analysis">Analysis</a>
-      <a href="#log">Log</a>
       <p>Coming soon</p>
       <a class="soon" href="#keys">API keys</a>
       <a class="soon" href="#styles">Map styles</a>
@@ -170,8 +168,8 @@
           <h2>Where tiles were loaded</h2>
           <label id="source-label">Data
             <select id="source" autocomplete="off">
-              <option value="own">My own log</option>
               <option value="demo">Demo log: Germany, 3 months</option>
+              <option value="own">My own log</option>
             </select>
           </label>
           <div id="legend">
@@ -195,21 +193,6 @@
           </div>
         </div>
         <p class="note">Drag the two handles to set the length of the time range. Drag the bar between them, or the label below it, to move the range along the timeline.</p>
-      </section>
-
-      <section id="log" hidden>
-        <h1>Log</h1>
-        <div class="actions">
-          <button id="download" type="button">Download CSV</button>
-          <button id="delete" type="button">Delete log</button>
-        </div>
-        <div class="card scroll">
-          <h2 id="log-title"></h2>
-          <table>
-            <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Tile (z/x/y)</th><th scope="col" class="number">Size</th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
       </section>
 
       <section id="keys" class="placeholder" hidden>
@@ -329,7 +312,6 @@
 
   <script>
     const FREE_TILES = 100000; // per month, see pricing.html
-    const LOG_ROWS = 100;
     const HOUR = 60 * MINUTE;
     const DAY = 24 * HOUR;
     const BIN_SIZES = [1, 2, 5, 10, 15, 30].map((n) => n * MINUTE).concat([1, 2, 3, 6, 12].map((n) => n * HOUR), DAY);
@@ -348,7 +330,7 @@
     const midnight = (daysAgo = 0) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo).getTime(); };
 
     let events = [];
-    let demo = false;
+    let demo = true; // the demo log is shown first
 
     // ---- Bar charts ----
 
@@ -563,45 +545,17 @@
 
     element('ramp').style.background = HEAT_GRADIENT;
 
-    // ---- Log ----
-
-    function renderLog() {
-      element('rows').replaceChildren(...events.slice(-LOG_ROWS).reverse().map(({ time, tile, bytes }) => {
-        const row = document.createElement('tr');
-        for (const text of [dateText(time), timeText(time), tile, `${number(Math.round(bytes / 1000))} kB`]) row.insertCell().textContent = text;
-        row.lastChild.className = 'number';
-        return row;
-      }));
-      setText('log-title', events.length > LOG_ROWS ? `Latest ${LOG_ROWS} of ${tiles(events.length)}` : tiles(events.length));
-      element('download').disabled = !events.length;
-      element('delete').disabled = demo || !events.length;
-    }
-
-    element('download').addEventListener('click', () => {
-      const lines = events.map(({ time, tile, bytes }) => [new Date(time).toISOString(), ...tile.split('/'), bytes].join(','));
-      const url = URL.createObjectURL(new Blob([['time,z,x,y,bytes', ...lines, ''].join('\n')], { type: 'text/csv' }));
-      Object.assign(document.createElement('a'), { href: url, download: demo ? 'demo-tiles.csv' : 'tiles.csv' }).click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
-    element('delete').addEventListener('click', () => {
-      if (!confirm('Delete the log of all loaded tiles?')) return;
-      deleteLog();
-      load();
-    });
-
     // ---- Data and navigation ----
 
     function load() {
       events = demo ? createDemoLog() : readEvents();
       element('source').value = demo ? 'demo' : 'own';
-      element('message').hidden = !demo && events.length > 0;
       element('message').firstElementChild.innerHTML = demo
         ? 'This is a made-up demo log, not your own data.'
-        : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
+        : events.length ? 'This is your own log, saved in this browser.' : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
       setText('switch', demo ? 'Show my own log' : 'Show demo log');
       renderOverview();
       renderTimeline();
-      renderLog();
     }
 
     function setDemo(value) {

@@ -2,7 +2,6 @@
 // It is kept in this browser (localStorage) and never sent anywhere.
 //   versamaps:log:<minute>  the tiles loaded in that minute (since 1970), as "z/x/y/bytes z/x/y/bytes ..."
 const LOG_PREFIX = 'versamaps:log:';
-const OLD_PREFIX = 'tile:'; // counts without a time, saved by an earlier version
 const MINUTE = 60000;
 
 function recordTile(z, x, y, bytes) {
@@ -11,21 +10,16 @@ function recordTile(z, x, y, bytes) {
   localStorage.setItem(key, `${earlier ? `${earlier} ` : ''}${z}/${x}/${y}/${bytes}`);
 }
 
-const logKeys = (prefix) => Object.keys(localStorage).filter((key) => key.startsWith(prefix));
-
 // List of { time, tile, zoom, bytes }, oldest first. The time is exact to the minute.
 function readEvents() {
-  return logKeys(LOG_PREFIX)
+  return Object.keys(localStorage)
+    .filter((key) => key.startsWith(LOG_PREFIX))
     .map((key) => [Number(key.slice(LOG_PREFIX.length)) * MINUTE, localStorage.getItem(key)])
     .sort(([a], [b]) => a - b)
     .flatMap(([time, entries]) => entries.split(' ').map((entry) => {
       const [z, x, y, bytes] = entry.split('/');
       return { time, tile: `${z}/${x}/${y}`, zoom: Number(z), bytes: Number(bytes) };
     }));
-}
-
-function deleteLog() {
-  for (const key of [...logKeys(LOG_PREFIX), ...logKeys(OLD_PREFIX)]) localStorage.removeItem(key);
 }
 
 // Calls back when a tile counter in another tab has logged tiles.
