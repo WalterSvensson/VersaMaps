@@ -59,44 +59,44 @@
     @media (max-width: 30rem) { #plans { grid-template-columns: 1fr; } }
 
     .intro { margin: -0.75rem 0 1.5rem; color: #aaa; text-align: center; }
-    #calculator { --thumb: 32px; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
-    #result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
-    #result p { margin: 0; color: #aaa; }
-    #per-type { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
-    #result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
+    .calculator { --thumb: 32px; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
+    .result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+    .result p { margin: 0; color: #aaa; }
+    .per-type { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
+    .result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
 
     /* The margin puts the middle of each bar above the slider position it belongs to. */
-    #bars { display: flex; align-items: flex-end; height: 180px; margin: 2rem calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)) 0; }
-    #bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid #26262b; border-radius: 4px 4px 0 0; background: #4a4a52; }
-    #bars .on { background: #9d35ff; }
-    #bars .custom { background: repeating-linear-gradient(45deg, #777 0 2px, #26262b 2px 5px); }
-    #bars .custom.on { background: repeating-linear-gradient(45deg, #b566ff 0 2px, #26262b 2px 5px); }
+    .bars { display: flex; align-items: flex-end; height: 180px; margin: 2rem calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)) 0; }
+    .bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid #26262b; border-radius: 4px 4px 0 0; background: #4a4a52; }
+    .bars .on { background: #9d35ff; }
+    .bars .custom { background: repeating-linear-gradient(45deg, #777 0 2px, #26262b 2px 5px); }
+    .bars .custom.on { background: repeating-linear-gradient(45deg, #b566ff 0 2px, #26262b 2px 5px); }
 
-    #requests { display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
-    #requests:focus { outline: none; }
-    #requests::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9d35ff var(--fill), #4a4a52 var(--fill)); }
-    #requests::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9d35ff var(--fill), #4a4a52 var(--fill)); }
-    #requests::-webkit-slider-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: -12px; border: 5px solid #9d35ff; border-radius: 50%; background: #fff; -webkit-appearance: none; }
-    #requests::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; }
-    #requests:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
-    #requests:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
-    #scale { position: relative; height: 1.7rem; color: #aaa; font-size: 0.875rem; }
-    #scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); padding-top: 0.6rem; transform: translateX(-50%); }
-    #scale span::before { content: ''; position: absolute; top: 0; left: 50%; height: 0.45rem; border-left: 1px solid #888; }
-    #scale span:last-child { right: 0; left: auto; transform: none; }
-    #scale span:last-child::before { right: calc(var(--thumb) / 2); left: auto; }
-    @media (max-width: 48rem) { #scale .extra { display: none; } }
-    @media (max-width: 30rem) { #scale { font-size: 0.75rem; } }
+    .calculator input { display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
+    .calculator input:focus { outline: none; }
+    .calculator input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9d35ff var(--fill), #4a4a52 var(--fill)); }
+    .calculator input::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #9d35ff var(--fill), #4a4a52 var(--fill)); }
+    .calculator input::-webkit-slider-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); margin-top: -12px; border: 5px solid #9d35ff; border-radius: 50%; background: #fff; -webkit-appearance: none; }
+    .calculator input::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; }
+    .calculator input:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
+    .calculator input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
+    .scale { position: relative; height: 1.7rem; color: #aaa; font-size: 0.875rem; }
+    .scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); padding-top: 0.6rem; transform: translateX(-50%); }
+    .scale span::before { content: ''; position: absolute; top: 0; left: 50%; height: 0.45rem; border-left: 1px solid #888; }
+    .scale span:last-child { right: 0; left: auto; transform: none; }
+    .scale span:last-child::before { right: calc(var(--thumb) / 2); left: auto; }
+    @media (max-width: 48rem) { .scale .extra { display: none; } }
+    @media (max-width: 30rem) { .scale { font-size: 0.75rem; } }
 
     table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
     th, td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #444; text-align: left; font-weight: 400; }
     thead th { color: #aaa; font-size: 0.875rem; }
     th:last-child, td:last-child { color: #fff; text-align: right; }
 
-    #unit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-    #unit div { padding: 1.25rem; border-radius: 8px; background: #26262b; }
-    #unit h3 { margin: 0 0 0.5rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
-    #unit p { margin: 0; color: #aaa; font-size: 0.95rem; line-height: 1.5; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+    .cards div { padding: 1.25rem; border-radius: 8px; background: #26262b; }
+    .cards h3 { margin: 0 0 0.5rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
+    .cards p { margin: 0; color: #aaa; font-size: 0.95rem; line-height: 1.5; }
 
     #estimate { scroll-margin-top: 7rem; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
     #estimate label { display: block; color: #aaa; }
@@ -106,12 +106,28 @@
     #estimate strong { display: block; color: #fff; font-weight: 600; line-height: 1.2; }
     #session { margin: 1.5rem 0; }
     #session strong { font-size: clamp(2.5rem, 10vw, 4rem); }
-    #totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-    #totals div { padding: 1rem 1.25rem; border-radius: 6px; background: #1b1b1f; color: #aaa; }
-    #totals strong { margin: 0.3rem 0 0.1rem; font-size: 1.6rem; }
-    #totals .price { margin: 0.75rem 0 0; color: #ccc; }
+    .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+    .totals div { padding: 1rem 1.25rem; border-radius: 6px; background: #1b1b1f; color: #aaa; }
+    .totals strong { margin: 0.3rem 0 0.1rem; font-size: 1.6rem; }
+    .totals .price { margin: 0.75rem 0 0; color: #ccc; }
 
     #counter { display: block; box-sizing: border-box; width: 100%; height: 460px; border: 0; border-radius: 8px; background: #0b1a2a; }
+
+    .more { margin: 1rem 0 0; color: #aaa; font-size: 0.95rem; line-height: 1.5; }
+    .more strong { color: #fff; font-weight: 600; }
+    .scroll { overflow-x: auto; }
+    #sessions-table td:nth-child(n + 2), #sessions-table th:nth-child(n + 2) { text-align: right; }
+    #sessions-table td { color: #fff; }
+    #sessions-table td:last-child, #sessions-table th:last-child { color: #aaa; }
+    #summary-table { margin-top: 0; }
+    #summary-table td, #summary-table thead th { width: 36%; text-align: left; }
+    #summary-table td { color: #fff; }
+    #summary-table thead th { color: #fff; font-size: 1.1rem; font-weight: 600; }
+    #summary-table tbody th { color: #aaa; }
+    #total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1rem; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
+    #total div { flex: 1 1 18rem; color: #aaa; line-height: 1.7; }
+    #total p { margin: 0; color: #aaa; }
+    #total strong { display: block; color: #fff; font-size: clamp(1.6rem, 7vw, 2.5rem); font-weight: 600; line-height: 1.2; }
 
     footer { padding: 2rem; border-top: 1px solid #444; color: #999; font-size: 0.85rem; text-align: center; }
   </style>
@@ -164,15 +180,15 @@
 
     <h2>What would you pay?</h2>
     <p class="intro">Drag the slider to see your price.</p>
-    <div id="calculator">
-      <div id="result">
+    <div class="calculator" id="calculator">
+      <div class="result">
         <p><label for="requests">Tile requests per month</label> <strong id="amount"></strong>
-          <span id="per-type"><a href="#estimate"></a>: <span id="type-tiles"></span> tile requests per session<br><span id="sessions"></span></span></p>
+          <span class="per-type" id="per-type"><a href="#estimate"></a>: <span id="type-tiles"></span> tile requests per session<br><span id="sessions"></span></span></p>
         <p>Price per month <strong id="price"></strong></p>
       </div>
-      <div id="bars" aria-hidden="true"></div>
+      <div class="bars" aria-hidden="true"></div>
       <input id="requests" type="range" min="0" max="49" value="9" autocomplete="off">
-      <div id="scale" aria-hidden="true"></div>
+      <div class="scale" aria-hidden="true"></div>
     </div>
     <table>
       <thead><tr><th scope="col">Tile requests per month</th><th scope="col">Price per month</th></tr></thead>
@@ -185,7 +201,7 @@
     </table>
 
     <h2>Why we count tile requests</h2>
-    <div id="unit">
+    <div class="cards">
       <div>
         <h3>What is a tile request?</h3>
         <p>A digital map is made of many small square pieces, called tiles. When someone opens, moves or zooms a map, the pieces that are still missing are loaded. Each loaded tile is one tile request.</p>
@@ -208,7 +224,7 @@
       </label>
       <p id="usage-text"></p>
       <div id="session" role="status"><strong id="per-session"></strong> tile requests per session</div>
-      <div id="totals">
+      <div class="totals">
         <div>1,000 sessions <strong id="tiles-thousand"></strong> tile requests <p class="price" id="price-thousand"></p></div>
         <div>100,000 sessions <strong id="tiles-large"></strong> tile requests <p class="price" id="price-large"></p></div>
       </div>
@@ -219,6 +235,62 @@
     <p class="intro">Move and zoom the map, and watch the tiles being counted.</p>
     <!-- The low height makes the tile counter use its small panel. -->
     <iframe id="counter" src="tile-counter.html" title="Tile counter" loading="lazy"></iframe>
+
+    <h2 id="geocoding">Geocoding: finding places</h2>
+    <p class="intro">You pay only for what was really searched.</p>
+    <div class="cards">
+      <div>
+        <h3>What is geocoding?</h3>
+        <p>Geocoding turns a name or an address into a place on the map. Someone types “Brandenburger Tor”, and the map knows where to go. It is the search field of your map.</p>
+      </div>
+      <div>
+        <h3>We bill exactly what was used</h3>
+        <p>While someone types, the search field asks our server for matching places. Each question to the server is one search request. We count every request and nothing else: no packages, no rounding up, and no charge if nobody searches.</p>
+      </div>
+      <div>
+        <h3>Why not sessions?</h3>
+        <p>With a price per session, a search that is finished after three letters costs as much as a long one. You pay an average, and cannot see what was really used. With search requests, short searches cost less and long ones cost more.</p>
+      </div>
+    </div>
+
+    <h2>What would geocoding cost?</h2>
+    <p class="intro">Drag the slider to see your price.</p>
+    <div class="calculator" id="geo-calculator">
+      <div class="result">
+        <p><label for="geo-requests">Search requests per month</label> <strong id="geo-amount"></strong>
+          <span class="per-type">Typical session: <span id="geo-typical"></span> search requests<br><span id="geo-sessions"></span></span></p>
+        <p>Price per month <strong id="geo-price"></strong></p>
+      </div>
+      <div class="bars" aria-hidden="true"></div>
+      <input id="geo-requests" type="range" min="0" value="13" autocomplete="off">
+      <div class="scale" aria-hidden="true"></div>
+    </div>
+
+    <h2>Search requests compared to sessions</h2>
+    <p class="intro">What 1,000 search sessions cost, depending on how your users search.</p>
+    <div class="scroll">
+      <table id="sessions-table">
+        <thead><tr><th scope="col">In one session, a user …</th><th scope="col">Search requests</th><th scope="col">Our price</th><th scope="col">Price per session*</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="more">* An example, not a real offer: a fixed session price that is the same as ours for a typical session. Our prices here are without the free requests. The number of requests is a rough estimate. You can count your own in the <a href="geocoding.html">search counter</a>.</p>
+
+    <h2 id="summary">All prices at a glance</h2>
+    <table id="summary-table">
+      <thead><tr><td></td><th scope="col">Map tiles</th><th scope="col">Geocoding</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">We count</th><td>Tile requests</td><td>Search requests</td></tr>
+        <tr><th scope="row">Free every month</th><td>100,000</td><td id="sum-free"></td></tr>
+        <tr><th scope="row">After that</th><td>€7 up to 500,000, then €1.40 per 100,000</td><td id="sum-rate"></td></tr>
+        <tr><th scope="row">Billed</th><td>Per started 100,000</td><td>Exactly, per request</td></tr>
+        <tr><th scope="row">Custom contract</th><td>Over 150,000,000</td><td id="sum-custom"></td></tr>
+      </tbody>
+    </table>
+    <div id="total">
+      <div>With the amounts from your two sliders:<br><a href="#calculator">Map tiles</a>: <span id="total-tiles"></span><br><a href="#geo-calculator">Geocoding</a>: <span id="total-geo"></span></div>
+      <p role="status">Total per month <strong id="total-price"></strong></p>
+    </div>
   </main>
 
   <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
@@ -232,9 +304,7 @@
       while ((POSITIONS.at(-1) ?? 0) < end) POSITIONS.push((POSITIONS.at(-1) ?? 0) + distance);
     }
     POSITIONS.push(LAST_PRICED + 1); // custom contract
-    const LAST_POSITION = POSITIONS.length - 1;
     const element = (id) => document.getElementById(id);
-    const slider = element('requests');
 
     // Price in cents per month, or null for a custom contract.
     function priceInCents(steps) {
@@ -245,40 +315,68 @@
 
     const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toLocaleString('en', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
-    const bars = POSITIONS.map((steps) => {
-      const cents = priceInCents(steps);
-      const bar = document.createElement('span');
-      // The square root keeps the bars of small amounts visible.
-      bar.style.height = `${cents === null ? 100 : Math.sqrt(cents / priceInCents(LAST_PRICED)) * 100}%`;
-      bar.classList.toggle('custom', cents === null);
-      return bar;
-    });
-    slider.max = LAST_POSITION;
-    element('calculator').style.setProperty('--last', LAST_POSITION);
-    element('bars').append(...bars);
-    element('scale').append(...[
-      [1, '100k'], [5, '500k', 'extra'], [10, '1M'], [50, '5M'], [100, '10M'], [250, '25M'], [500, '50M'], [1000, '100M', 'extra'], [LAST_PRICED + 1, '150M +']
-    ].map(([steps, textContent, className = '']) => {
-      const label = Object.assign(document.createElement('span'), { textContent, className });
-      label.style.setProperty('--position', POSITIONS.indexOf(steps) / LAST_POSITION);
-      return label;
-    }));
+    // Draws the bars and the scale of a price slider. The last position stands for a custom contract.
+    // onChange gets the chosen amount and its price. Returns a function that draws the slider again.
+    function createPriceSlider({ root, positions, priceInCents, labels, onChange }) {
+      const slider = root.querySelector('input');
+      const last = positions.length - 1;
+      const highest = priceInCents(positions[last - 1]);
+      const bars = positions.map((amount) => {
+        const cents = priceInCents(amount);
+        const bar = document.createElement('span');
+        // The square root keeps the bars of small amounts visible.
+        bar.style.height = `${cents === null ? 100 : Math.sqrt(cents / highest) * 100}%`;
+        bar.classList.toggle('custom', cents === null);
+        return bar;
+      });
+      root.style.setProperty('--last', last);
+      root.querySelector('.bars').append(...bars);
+      root.querySelector('.scale').append(...labels.map(([amount, textContent, className = '']) => {
+        const label = Object.assign(document.createElement('span'), { textContent, className });
+        label.style.setProperty('--position', positions.indexOf(amount) / last);
+        return label;
+      }));
 
-    function render() {
-      const position = Number(slider.value);
-      const steps = POSITIONS[position];
-      const cents = priceInCents(steps);
-      const amount = cents === null ? 'Over 150,000,000' : (steps * STEP).toLocaleString('en');
-      const price = priceText(cents);
-      element('amount').textContent = amount;
-      element('price').textContent = price;
-      slider.setAttribute('aria-valuetext', `${amount} tile requests: ${price}`);
-      slider.style.setProperty('--fill', `${position / LAST_POSITION * 100}%`);
-      renderSessions(Math.min(steps, LAST_PRICED) * STEP, cents === null);
-      bars.forEach((bar, index) => bar.classList.toggle('on', index <= position));
+      function render() {
+        const position = Number(slider.value);
+        const cents = priceInCents(positions[position]);
+        slider.style.setProperty('--fill', `${position / last * 100}%`);
+        bars.forEach((bar, index) => bar.classList.toggle('on', index <= position));
+        slider.setAttribute('aria-valuetext', onChange(positions[position], cents));
+        renderTotal();
+      }
+      slider.max = last;
+      slider.addEventListener('input', render);
+      return render;
     }
 
-    slider.addEventListener('input', render);
+    // What both sliders show, for the summary at the end
+    const chosen = {};
+    function choose(service, cents, amount, unit) {
+      chosen[service] = cents;
+      element(`total-${service}`).textContent = `${amount} ${unit}, ${priceText(cents)}`;
+      return `${amount} ${unit}: ${priceText(cents)}`;
+    }
+    function renderTotal() {
+      const prices = Object.values(chosen);
+      element('total-price').textContent = priceText(prices.includes(null) ? null : prices.reduce((sum, cents) => sum + cents, 0));
+    }
+
+    const render = createPriceSlider({
+      root: element('calculator'),
+      positions: POSITIONS,
+      priceInCents,
+      labels: [
+        [1, '100k'], [5, '500k', 'extra'], [10, '1M'], [50, '5M'], [100, '10M'], [250, '25M'], [500, '50M'], [1000, '100M', 'extra'], [LAST_PRICED + 1, '150M +']
+      ],
+      onChange(steps, cents) {
+        const amount = cents === null ? 'Over 150,000,000' : (steps * STEP).toLocaleString('en');
+        element('amount').textContent = amount;
+        element('price').textContent = priceText(cents);
+        renderSessions(Math.min(steps, LAST_PRICED) * STEP, cents === null);
+        return choose('tiles', cents, amount, 'tile requests');
+      }
+    });
 
     // Estimated tile requests of one user in one session
     const USAGES = [
@@ -314,6 +412,53 @@
     usage.addEventListener('change', () => { renderEstimate(); render(); });
     renderEstimate();
     render();
+
+    // ---- Geocoding ----
+
+    // Every search request above the free ones costs the same.
+    const GEO_FREE = 100000; // per month
+    const GEO_CENTS = 0.05; // per search request
+    const GEO_LAST_PRICED = 10000000; // above, there is a custom contract
+    const GEO_TYPICAL = 4; // estimated search requests of one user in one session
+    const GEO_SESSIONS = [
+      ['finds the place after a few letters', 1],
+      ['searches for one place (typical)', GEO_TYPICAL],
+      ['searches for three places', 3 * GEO_TYPICAL]
+    ];
+
+    const geoPriceInCents = (requests) => requests > GEO_LAST_PRICED ? null : Math.round(Math.max(0, requests - GEO_FREE) * GEO_CENTS);
+    const geoPositions = [];
+    for (const [end, distance] of [[100000, 10000], [500000, 50000], [1000000, 100000], [GEO_LAST_PRICED, 500000]]) {
+      while ((geoPositions.at(-1) ?? 0) < end) geoPositions.push((geoPositions.at(-1) ?? 0) + distance);
+    }
+    geoPositions.push(GEO_LAST_PRICED + 1); // custom contract
+
+    createPriceSlider({
+      root: element('geo-calculator'),
+      positions: geoPositions,
+      priceInCents: geoPriceInCents,
+      labels: [[10000, '10k'], [100000, '100k'], [500000, '500k'], [1000000, '1M'], [2500000, '2.5M', 'extra'], [5000000, '5M'], [GEO_LAST_PRICED + 1, '10M +']],
+      onChange(requests, cents) {
+        const amount = cents === null ? `Over ${GEO_LAST_PRICED.toLocaleString('en')}` : requests.toLocaleString('en');
+        const sessions = Number((Math.min(requests, GEO_LAST_PRICED) / GEO_TYPICAL).toPrecision(2)).toLocaleString('en');
+        element('geo-amount').textContent = amount;
+        element('geo-price').textContent = priceText(cents);
+        element('geo-sessions').textContent = `${cents === null ? 'More than' : 'Enough for about'} ${sessions} sessions per month`;
+        return choose('geo', cents, amount, 'search requests');
+      }
+    })();
+
+    const thousandSessions = (requests) => priceText(requests * 1000 * GEO_CENTS);
+    document.querySelector('#sessions-table tbody').append(...GEO_SESSIONS.map(([action, requests]) => {
+      const row = document.createElement('tr');
+      row.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: action }));
+      row.append(...[requests, thousandSessions(requests), thousandSessions(GEO_TYPICAL)].map((textContent) => Object.assign(document.createElement('td'), { textContent })));
+      return row;
+    }));
+    element('geo-typical').textContent = `about ${GEO_TYPICAL}`;
+    element('sum-free').textContent = GEO_FREE.toLocaleString('en');
+    element('sum-rate').textContent = `${priceText(GEO_CENTS * 1000)} per 1,000`;
+    element('sum-custom').textContent = `Over ${GEO_LAST_PRICED.toLocaleString('en')}`;
   </script>
 </body>
 </html>
