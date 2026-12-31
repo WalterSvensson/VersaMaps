@@ -80,9 +80,13 @@
     #requests::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 5px solid #9d35ff; border-radius: 50%; background: #fff; }
     #requests:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
     #requests:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
-    #scale { position: relative; height: 1.2rem; color: #aaa; font-size: 0.875rem; }
-    #scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); transform: translateX(-50%); }
+    #scale { position: relative; height: 1.7rem; color: #aaa; font-size: 0.875rem; }
+    #scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); padding-top: 0.6rem; transform: translateX(-50%); }
+    #scale span::before { content: ''; position: absolute; top: 0; left: 50%; height: 0.45rem; border-left: 1px solid #888; }
     #scale span:last-child { right: 0; left: auto; transform: none; }
+    #scale span:last-child::before { right: calc(var(--thumb) / 2); left: auto; }
+    @media (max-width: 48rem) { #scale .extra { display: none; } }
+    @media (max-width: 30rem) { #scale { font-size: 0.75rem; } }
 
     table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
     th, td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #444; text-align: left; font-weight: 400; }
@@ -252,8 +256,10 @@
     slider.max = LAST_POSITION;
     element('calculator').style.setProperty('--last', LAST_POSITION);
     element('bars').append(...bars);
-    element('scale').append(...[[1, '100k'], [10, '1M'], [100, '10M'], [LAST_PRICED + 1, '150M +']].map(([steps, textContent]) => {
-      const label = Object.assign(document.createElement('span'), { textContent });
+    element('scale').append(...[
+      [1, '100k'], [5, '500k', 'extra'], [10, '1M'], [50, '5M'], [100, '10M'], [250, '25M'], [500, '50M'], [1000, '100M', 'extra'], [LAST_PRICED + 1, '150M +']
+    ].map(([steps, textContent, className = '']) => {
+      const label = Object.assign(document.createElement('span'), { textContent, className });
       label.style.setProperty('--position', POSITIONS.indexOf(steps) / LAST_POSITION);
       return label;
     }));
