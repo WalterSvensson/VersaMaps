@@ -84,10 +84,6 @@
     #selection strong { color: #fff; }
     #source-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
     select { box-sizing: border-box; max-width: 100%; padding: 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; font-size: 0.9rem; }
-    #stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem; margin-top: 1rem; }
-    #stories button { text-align: left; }
-    #stories button[aria-pressed="true"] { border-color: #9d35ff; background: #41305a; }
-    #stories span { display: block; color: #aaa; font-size: 0.8rem; }
     #legend { width: 14rem; max-width: 100%; margin-bottom: 1rem; font-size: 0.85rem; }
     #ramp { height: 10px; margin: 0.3rem 0; border-radius: 3px; }
 
@@ -189,11 +185,6 @@
             <span><strong id="period"></strong><br><span id="period-tiles"></span></span>
             <button id="all" type="button">Show all</button>
           </div>
-        </div>
-        <div id="news" class="card">
-          <h2>Made-up news in the demo</h2>
-          <p class="note">Choose a story to see where users looked at that time.</p>
-          <div id="stories"></div>
         </div>
         <p class="note">Drag the two handles to choose a time range.</p>
       </section>
@@ -350,7 +341,6 @@
 
     let events = [];
     let demo = false;
-    let stories = [];
 
     // ---- Bar charts ----
 
@@ -491,10 +481,6 @@
       setText('period', events.length ? `${text(start)} – ${text(end)}` : 'No tiles logged yet');
       setText('period-tiles', `${tiles(selected.length)} loaded in this time`);
 
-      [...element('stories').children].forEach((button, i) => {
-        button.setAttribute('aria-pressed', nearestEdge(stories[i].start) === a && nearestEdge(stories[i].end) === b);
-      });
-
       const counts = new Map();
       for (const { tile } of selected) counts.set(tile, (counts.get(tile) ?? 0) + 1);
       const max = heatmap?.show(counts) ?? 0;
@@ -514,21 +500,6 @@
       to.value = lastEdge();
     }
 
-    function renderStories() {
-      element('news').hidden = !demo;
-      element('stories').replaceChildren(...stories.map(({ title, start, end, center }) => {
-        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: title });
-        button.append(Object.assign(document.createElement('span'), { textContent: `${dayText(start)} – ${dayText(end - 1)}` }));
-        button.addEventListener('click', () => {
-          from.value = nearestEdge(start);
-          to.value = nearestEdge(end);
-          renderRange();
-          heatmap?.map.flyTo({ center, zoom: 5.7 });
-          element('heatmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-        return button;
-      }));
-    }
     element('ramp').style.background = HEAT_GRADIENT;
 
     // ---- Log ----
@@ -560,7 +531,7 @@
     // ---- Data and navigation ----
 
     function load() {
-      ({ events, stories } = demo ? createDemoLog() : { events: readEvents(), stories: [] });
+      events = demo ? createDemoLog() : readEvents();
       element('source').value = demo ? 'demo' : 'own';
       element('message').hidden = !demo && events.length > 0;
       element('message').firstElementChild.innerHTML = demo
@@ -568,7 +539,6 @@
         : 'No tiles with a time logged yet. Move around in the <a href="tile-counter.html">tile counter</a> first, or look at the demo log.';
       setText('switch', demo ? 'Show my own log' : 'Show demo log');
       renderOverview();
-      renderStories();
       renderTimeline();
       renderLog();
     }

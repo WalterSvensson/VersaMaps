@@ -29,7 +29,7 @@ const DEMO_STORIES = [
 // How busy each hour of the day is
 const DEMO_HOURS = [2, 1, 1, 1, 1, 2, 5, 9, 11, 10, 9, 9, 12, 11, 8, 8, 9, 10, 11, 13, 14, 12, 8, 4];
 
-// Returns { events, stories }. The events look like those of readEvents() in tile-log.js.
+// Returns events like those of readEvents() in tile-log.js.
 function createDemoLog(now = Date.now()) {
   // A random generator with a fixed start, so that the demo looks the same each time
   let seed = 20;
@@ -91,13 +91,5 @@ function createDemoLog(now = Date.now()) {
     }
   }
 
-  return {
-    events: events.sort((a, b) => a.time - b.time),
-    stories: DEMO_STORIES.map(({ title, day, days, places }) => ({
-      title,
-      start: dayStart(day).getTime(),
-      end: dayStart(day + days).getTime(),
-      center: [0, 1].map((axis) => places.reduce((sum, place) => sum + place[axis], 0) / places.length)
-    }))
-  };
+  return events.sort((a, b) => a.time - b.time);
 }
