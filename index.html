@@ -204,7 +204,7 @@
       <div id="session" role="status"><strong id="per-session"></strong> tile requests per session</div>
       <div id="totals">
         <div>1,000 sessions <strong id="tiles-thousand"></strong> tile requests <p class="price" id="price-thousand"></p></div>
-        <div>1 million sessions <strong id="tiles-million"></strong> tile requests <p class="price" id="price-million"></p></div>
+        <div>100,000 sessions <strong id="tiles-large"></strong> tile requests <p class="price" id="price-large"></p></div>
       </div>
       <p>These are rough estimates for one user in one session. The real number depends on the screen size, the type of map and how much your users move it. Prices apply if all sessions are in the same month.</p>
     </div>
@@ -286,7 +286,7 @@
       const { text, tiles } = USAGES[usage.value];
       element('usage-text').textContent = text;
       element('per-session').textContent = tiles.toLocaleString('en');
-      for (const [id, sessions] of [['thousand', 1000], ['million', 1000000]]) {
+      for (const [id, sessions] of [['thousand', 1000], ['large', 100000]]) {
         const price = priceInCents(Math.ceil(tiles * sessions / STEP));
         element(`tiles-${id}`).textContent = (tiles * sessions).toLocaleString('en');
         element(`price-${id}`).textContent = `Price: ${priceText(price)}`;
