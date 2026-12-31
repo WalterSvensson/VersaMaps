@@ -165,7 +165,7 @@
         <p>Price per month <strong id="price"></strong></p>
       </div>
       <div id="bars" aria-hidden="true"></div>
-      <input id="requests" type="range" min="0" max="39" value="9" autocomplete="off">
+      <input id="requests" type="range" min="0" max="49" value="9" autocomplete="off">
       <div id="scale" aria-hidden="true"></div>
     </div>
     <table>
@@ -174,7 +174,7 @@
         <tr><th scope="row">Up to 100,000</th><td>€0</td></tr>
         <tr><th scope="row">Up to 500,000</th><td>€7</td></tr>
         <tr><th scope="row">Every further 100,000 (or part of it)</th><td>+ €1.40</td></tr>
-        <tr><th scope="row">More than 50,000,000</th><td>Custom contract</td></tr>
+        <tr><th scope="row">More than 150,000,000</th><td>Custom contract</td></tr>
       </tbody>
     </table>
 
@@ -217,12 +217,12 @@
 
   <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
   <script>
-    // Prices go up in steps of 100,000 tile requests. Above 50 million, there is a custom contract.
+    // Prices go up in steps of 100,000 tile requests. Above 150 million, there is a custom contract.
     const STEP = 100000;
-    const LAST_PRICED = 500; // steps
+    const LAST_PRICED = 1500; // steps
     // The slider positions, in steps. They get coarser, so that small amounts are easy to choose too.
     const POSITIONS = [];
-    for (const [end, distance] of [[10, 1], [50, 5], [100, 10], [LAST_PRICED, 25]]) {
+    for (const [end, distance] of [[10, 1], [50, 5], [100, 10], [500, 25], [LAST_PRICED, 100]]) {
       while ((POSITIONS.at(-1) ?? 0) < end) POSITIONS.push((POSITIONS.at(-1) ?? 0) + distance);
     }
     POSITIONS.push(LAST_PRICED + 1); // custom contract
@@ -237,7 +237,7 @@
       return 700 + Math.max(0, steps - 5) * 140;
     }
 
-    const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+    const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toLocaleString('en', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
     const bars = POSITIONS.map((steps) => {
       const cents = priceInCents(steps);
@@ -250,7 +250,7 @@
     slider.max = LAST_POSITION;
     element('calculator').style.setProperty('--last', LAST_POSITION);
     element('bars').append(...bars);
-    element('scale').append(...[[1, '100k'], [10, '1M'], [100, '10M'], [LAST_PRICED + 1, '50M +']].map(([steps, textContent]) => {
+    element('scale').append(...[[1, '100k'], [10, '1M'], [100, '10M'], [LAST_PRICED + 1, '150M +']].map(([steps, textContent]) => {
       const label = Object.assign(document.createElement('span'), { textContent });
       label.style.setProperty('--position', POSITIONS.indexOf(steps) / LAST_POSITION);
       return label;
@@ -260,7 +260,7 @@
       const position = Number(slider.value);
       const steps = POSITIONS[position];
       const cents = priceInCents(steps);
-      const amount = cents === null ? 'Over 50,000,000' : (steps * STEP).toLocaleString('en');
+      const amount = cents === null ? 'Over 150,000,000' : (steps * STEP).toLocaleString('en');
       const price = priceText(cents);
       element('amount').textContent = amount;
       element('price').textContent = price;
