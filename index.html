@@ -27,9 +27,11 @@
     }
     nav img { display: block; height: 40px; }
     nav a { color: #fff; text-decoration: none; }
-    nav div { display: flex; gap: 1.5rem; }
+    nav div { display: flex; align-items: center; gap: 1.5rem; }
     nav div a { opacity: 0.6; transition: opacity 0.1s; }
     nav div a:hover { opacity: 1; }
+    nav .button { padding: 0.45rem 1rem; border-radius: 6px; background: #8a24ea; font-weight: 600; opacity: 1; transition: background 0.1s; }
+    nav .button:hover { background: #9d35ff; }
 
     main { flex: 1; box-sizing: border-box; width: min(60rem, 90%); margin: 0 auto; padding: 1rem 0 5rem; }
 
@@ -44,6 +46,7 @@
     }
 
     h2 { margin: 5rem 0 1.25rem; color: #fff; font-weight: 600; text-align: center; }
+    #pricing { margin-top: 4rem; scroll-margin-top: 1.5rem; }
     #plans {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
       margin: 0; padding: 0; list-style: none;
@@ -136,7 +139,7 @@
   <header>
     <nav aria-label="Main navigation">
       <a href="#" aria-label="VersaMaps, top of page"><img src="versatiles.svg" alt=""></a>
-      <div><a href="#pricing">Pricing</a> <a href="dashboard.html">Dashboard</a></div>
+      <div><a href="#pricing">Pricing</a> <a class="button" href="dashboard.html">Dashboard</a></div>
     </nav>
   </header>
 
@@ -149,8 +152,8 @@
       </div>
     </div>
 
-    <h2 id="pricing">Pricing</h2>
-    <ul id="plans">
+    <div id="pricing"></div>
+    <ul id="plans" aria-label="Plans">
       <li>
         <svg viewBox="0 0 100 102" aria-hidden="true">
           <path fill="#b9cf35" d="M50 5 90 28 50 51 10 28z"/><path fill="#93a813" d="M10 28 50 51V97L10 74z"/><path fill="#5f7000" d="M90 28V74L50 97V51z"/>
