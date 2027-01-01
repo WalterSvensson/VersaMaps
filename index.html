@@ -69,12 +69,16 @@
 
     .intro { margin: -0.75rem 0 1.5rem; color: #aaa; text-align: center; }
     #sessions [hidden] { display: none; }
-    @media (max-width: 30rem) { #business-box #business { padding: 0.6rem 0.3rem; font-size: 0.85rem; } }
-    #business-box { box-sizing: border-box; max-width: 40rem; margin: 0 auto; padding: clamp(1rem, 4vw, 1.5rem); border-radius: 8px; background: #26262b; color: #aaa; line-height: 1.45; }
+    @media (max-width: 30rem) { #business-box #business { padding: 0.6rem 0.2rem; font-size: 0.82rem; } }
+    #business-box { padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; color: #aaa; line-height: 1.45; }
+    #explanation { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; margin-bottom: 1.5rem; }
+    #explanation h3 { margin: 0 0 0.3rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
+    #explanation p { margin: 0; }
+    @media (max-width: 40rem) { #explanation { grid-template-columns: 1fr; } }
     #business { display: block; box-sizing: border-box; width: 100%; padding: 0.6rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
     #business:focus-visible, #sessions input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     #business-text { margin: 0.6rem 0 1rem; }
-    #sessions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    #sessions { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 2rem); }
     #sessions > div { padding-left: 0.9rem; border-left: 4px solid var(--color); }
     #sessions > :first-child { --color: #9d35ff; }
     #sessions > :last-child { --color: #ff8a1f; }
@@ -219,8 +223,17 @@
     </ul>
 
     <h2 id="business-title">What business is your map for?</h2>
-    <p class="intro">A session is one visit of one user. The numbers are our estimates.</p>
     <div id="business-box">
+      <div id="explanation">
+        <div>
+          <h3>Tile requests</h3>
+          <p>A map is made of small square pieces, called tiles. Each tile that is loaded is one tile request.</p>
+        </div>
+        <div>
+          <h3>Tile requests per session</h3>
+          <p>A session is one visit of one user. The more they move and zoom the map, the more tiles it needs. Choose your business to see our estimate.</p>
+        </div>
+      </div>
       <select id="business" aria-labelledby="business-title" autocomplete="off"></select>
       <p id="business-text"></p>
       <div id="sessions">
@@ -415,8 +428,8 @@
         }
         const count = Number((Math.min(amount, last) / perSession).toPrecision(2));
         sessions.replaceChildren(
-          `${isCustom ? 'Over ' : ''}${shortNumber(Math.min(amount, last))} are enough for ${isCustom ? 'more than' : 'about'} `,
-          Object.assign(document.createElement('b'), { textContent: `${number(count)} sessions` }), ' per month.');
+          `${isCustom ? 'Over ' : ''}${shortNumber(Math.min(amount, last))} are enough for ${isCustom ? 'over' : 'about'} `,
+          Object.assign(document.createElement('b'), { textContent: `${shortNumber(count)} sessions` }), ' per month.');
       }
     }
 
