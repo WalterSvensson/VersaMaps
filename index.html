@@ -514,9 +514,14 @@
       element(`tab-${current}`).focus();
     });
     slider.addEventListener('input', () => { SERVICES[current].amount = SERVICES[current].positions[slider.value]; render(); });
-    // The user clicked a counter or the search bar in the map.
+    // The user clicked a counter, the search bar or the link to the usage types in the map.
     window.addEventListener('message', ({ source, data }) => {
       if (source !== counter.contentWindow) return;
+      if (data?.showUsageTypes) {
+        element('business').scrollIntoView({ block: 'center' });
+        element('business').focus({ preventScroll: true });
+        return;
+      }
       const id = data?.chosenCounter;
       if (Object.hasOwn(SERVICES, id) && id !== current) showTab(id);
     });

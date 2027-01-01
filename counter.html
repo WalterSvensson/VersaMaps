@@ -44,7 +44,9 @@
     #error { margin-top: 8px; color: #900; }
     #background { display: block; margin: 0; padding: 6px 8px; border: 0; border-radius: 4px; background: #fff; color: #222; font: inherit; cursor: pointer; }
     .maplibregl-ctrl-bottom-left { display: flex; align-items: flex-end; } /* map type and full screen next to each other */
-    #static-info { position: absolute; top: 50%; left: 50%; z-index: 1; box-sizing: border-box; width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 8px 14px; border-radius: 6px; background: #000b; color: #fff; text-align: center; transform: translate(-50%, -50%); pointer-events: none; }
+    #static-info { position: absolute; top: 50%; left: 50%; z-index: 1; box-sizing: border-box; width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 8px 14px; border-radius: 6px; background: #000b; color: #fff; text-align: center; transform: translate(-50%, -50%); }
+    #static-info a { color: inherit; }
+    #static-info a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .static [inert] { filter: grayscale(1) opacity(0.6); }
     .static .maplibregl-canvas-container { cursor: default; }
     /* Small screens show only the count. The rest opens on demand. */
@@ -71,7 +73,7 @@
 <body>
   <div id="map"></div>
 
-  <p id="static-info" role="status" hidden>Static (select a different map business to move)</p>
+  <p id="static-info" role="status" hidden>Static (<a href="index.html#business" target="_top">select a different usage type</a> to move)</p>
 
   <div class="panel" id="tiles-panel">
     <output id="tile-count">0</output>
@@ -320,6 +322,13 @@
       element('static-info').hidden = !isStatic;
       for (const box of document.querySelectorAll('.panel, .maplibregl-ctrl:not(.maplibregl-ctrl-attrib)')) box.inert = isStatic;
     }
+
+    // Inside index.html, the page only scrolls to the usage types, so that the chosen amounts are kept.
+    element('static-info').querySelector('a').addEventListener('click', (event) => {
+      if (parent === window) return;
+      event.preventDefault();
+      parent.postMessage({ showUsageTypes: true }, '*');
+    });
 
     function showCounter() {
       const [id, type] = location.hash.slice(1).split('-');
