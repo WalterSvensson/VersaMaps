@@ -68,6 +68,9 @@
     #plans .selected p { color: #fff; }
 
     .intro { margin: -0.75rem 0 1.5rem; color: #aaa; text-align: center; }
+    .unit { color: #aaa; font-size: 1.1rem; font-weight: 400; }
+    .result .unit { font-size: 0.5em; }
+    .value { display: flex; align-items: baseline; gap: 0.4rem; }
     #sessions [hidden] { display: none; }
     @media (max-width: 30rem) { #business-box #business { padding: 0.6rem 0.2rem; font-size: 0.82rem; } }
     #business-box { padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; color: #aaa; line-height: 1.45; }
@@ -219,14 +222,20 @@
       <p id="business-text"></p>
       <div id="sessions">
         <div>
-          <strong id="tiles-number"></strong>
-          <input id="tiles-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="tiles-unit">
+          <div class="value">
+            <strong id="tiles-number"></strong>
+            <input id="tiles-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="tiles-unit">
+            <span class="unit">tr/s</span>
+          </div>
           <span id="tiles-unit">tile requests per session</span>
           <p id="tiles-sessions"></p>
         </div>
         <div>
-          <strong id="searches-number"></strong>
-          <input id="searches-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="searches-unit">
+          <div class="value">
+            <strong id="searches-number"></strong>
+            <input id="searches-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="searches-unit">
+            <span class="unit">sr/s</span>
+          </div>
           <span id="searches-unit">search requests per session</span>
           <p id="searches-sessions"></p>
         </div>
@@ -242,7 +251,7 @@
       </div>
       <div id="tab-content" role="tabpanel" aria-labelledby="tab-tiles">
         <div class="result">
-          <p><label for="requests" id="amount-label"></label> <strong id="amount"></strong></p>
+          <p><label for="requests" id="amount-label"></label> <strong><span id="amount"></span> <span class="unit" id="amount-unit"></span></strong></p>
           <p id="total" role="status">Total price per month <strong id="total-price"></strong>
             <small>Map tiles: <span id="price-tiles"></span><br>Searches: <span id="price-searches"></span></small></p>
         </div>
@@ -305,11 +314,11 @@
     <table id="summary-table">
       <thead><tr><td></td><th scope="col">Map tiles</th><th scope="col">Geocoding</th></tr></thead>
       <tbody>
-        <tr><th scope="row">We count</th><td>Tile requests</td><td>Search requests</td></tr>
-        <tr><th scope="row">Free every month</th><td>100.000</td><td id="sum-free"></td></tr>
-        <tr><th scope="row">After that</th><td>7€ up to 500.000, then 1,40€ per 100.000</td><td id="sum-rate"></td></tr>
-        <tr><th scope="row">Billed</th><td>Per started 100.000</td><td>Per request, rounded down to full euros</td></tr>
-        <tr><th scope="row">Custom contract</th><td>Over 150.000.000</td><td id="sum-custom"></td></tr>
+        <tr><th scope="row">We count</th><td>Tile requests (tr)</td><td>Search requests (sr)</td></tr>
+        <tr><th scope="row">Free every month</th><td>100.000 tr</td><td id="sum-free"></td></tr>
+        <tr><th scope="row">After that</th><td>7€ up to 500.000 tr, then 1,40€ per 100.000 tr</td><td id="sum-rate"></td></tr>
+        <tr><th scope="row">Billed</th><td>Per started 100.000 tr</td><td>Per request, rounded down to full euros</td></tr>
+        <tr><th scope="row">Custom contract</th><td>Over 150.000.000 tr</td><td id="sum-custom"></td></tr>
       </tbody>
     </table>
 
@@ -341,6 +350,7 @@
     const SERVICES = {
       tiles: {
         unit: 'tile requests',
+        short: 'tr',
         label: 'Tile requests per month',
         last: 150000000, // above, there is a custom contract
         // The slider positions, as [end, distance]. They get coarser, so that small amounts are easy to choose too.
@@ -355,6 +365,7 @@
       },
       searches: {
         unit: 'search requests',
+        short: 'sr',
         label: 'Search requests per month',
         last: 10000000,
         ranges: [[500000, 50000], [1000000, 100000], [10000000, 1000000]],
@@ -398,7 +409,7 @@
 
     // How many sessions the amounts of the calculator are enough for
     function renderSessions() {
-      for (const [id, { unit, amount, last }] of Object.entries(SERVICES)) {
+      for (const [id, { unit, short, amount, last }] of Object.entries(SERVICES)) {
         const perSession = business[id];
         const isCustom = amount > last;
         const sessions = element(`${id}-sessions`);
@@ -409,7 +420,7 @@
         }
         const count = Number((Math.min(amount, last) / perSession).toPrecision(2));
         sessions.replaceChildren(
-          `${isCustom ? `${last / 1000000}+ Mio.` : shortNumber(amount)} are enough for ${isCustom ? 'over' : 'about'} `,
+          `${isCustom ? `${last / 1000000}+ Mio.` : shortNumber(amount)} ${short} are enough for ${isCustom ? 'over' : 'about'} `,
           Object.assign(document.createElement('b'), { textContent: `${shortNumber(count)} sessions` }), ' per month.');
       }
     }
@@ -420,6 +431,7 @@
       const amount = isCustom ? `Over ${shortNumber(service.last)}` : shortNumber(service.amount);
 
       element('amount').textContent = amount;
+      element('amount-unit').textContent = service.short;
       renderSessions();
       for (const [id, { amount, bars, positions }] of Object.entries(SERVICES)) {
         element(`price-${id}`).textContent = priceText(price(SERVICES[id], amount));
@@ -541,9 +553,9 @@
       row.append(...[perSession, sessionsPrice(perSession), sessionsPrice(searchTypes[1].perSession)].map((textContent) => Object.assign(document.createElement('td'), { textContent })));
       return row;
     }));
-    element('sum-free').textContent = number(SEARCH_FREE);
-    element('sum-rate').textContent = `${priceText(SEARCH_CENTS * 100000)} per 100.000`;
-    element('sum-custom').textContent = `Over ${number(SERVICES.searches.last)}`;
+    element('sum-free').textContent = `${number(SEARCH_FREE)} sr`;
+    element('sum-rate').textContent = `${priceText(SEARCH_CENTS * 100000)} per 100.000 sr`;
+    element('sum-custom').textContent = `Over ${number(SERVICES.searches.last)} sr`;
   </script>
 </body>
 </html>
