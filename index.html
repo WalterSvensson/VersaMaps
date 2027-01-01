@@ -82,13 +82,12 @@
     .result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
     .result small { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
 
-    /* The margin puts the middle of each bar above the slider position it belongs to. */
-    #chart { position: relative; height: 180px; margin: 2rem calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)) 0; }
-    .bars { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+    #chart { position: relative; height: 180px; margin-top: 2rem; }
+    /* The distance at both sides puts the middle of each bar above the slider position it belongs to. */
+    .bars { --side: calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)); position: absolute; top: 0; right: var(--side); bottom: 0; left: var(--side); display: flex; align-items: flex-end; }
     .bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid transparent; border-radius: 4px 4px 0 0; background-color: var(--color); background-clip: padding-box; opacity: 0.28; }
     .bars .on { opacity: 0.75; }
     .bars .custom { background: repeating-linear-gradient(45deg, var(--color) 0 2px, transparent 2px 5px) padding-box; }
-    .bars .empty { visibility: hidden; }
     #tiles-bars { --color: #9d35ff; }
     #searches-bars { --color: #ff8a1f; }
     .tiles #tiles-bars, .searches #searches-bars { z-index: 1; } /* the chosen tab is in front */
@@ -103,7 +102,7 @@
     .calculator input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
     .scale { position: relative; height: 1.7rem; color: #aaa; font-size: 0.875rem; }
     .scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); padding-top: 0.6rem; transform: translateX(-50%); }
-    .scale span::before { content: ''; position: absolute; top: 0; left: 50%; height: 0.45rem; border-left: 1px solid #888; }
+    .scale span::before { content: ''; position: absolute; top: 0; left: 50%; height: 0.45rem; border-left: 2px solid var(--accent); }
     .scale span:last-child { right: 0; left: auto; transform: none; }
     .scale span:last-child::before { right: calc(var(--thumb) / 2); left: auto; }
     @media (max-width: 48rem) { .scale .extra { display: none; } }
@@ -294,6 +293,9 @@
         label: 'Tile requests per month',
         title: 'What do your users do with the map?',
         last: 150000000, // above, there is a custom contract
+        // The slider positions, as [end, distance]. They get coarser, so that small amounts are easy to choose too.
+        ranges: [[1000000, 100000], [5000000, 500000], [10000000, 1000000], [50000000, 2500000], [150000000, 10000000]],
+        labels: [[100000, '100k'], [500000, '500k', 'extra'], [1000000, '1M'], [5000000, '5M'], [10000000, '10M'], [25000000, '25M'], [50000000, '50M'], [100000000, '100M', 'extra'], [150000001, '150M +']],
         // Prices go up in steps of 100,000 tile requests.
         cents(amount) {
           const steps = Math.ceil(amount / 100000);
@@ -313,6 +315,8 @@
         label: 'Search requests per month',
         title: 'How much do your users search?',
         last: 10000000,
+        ranges: [[500000, 50000], [1000000, 100000], [5000000, 250000], [10000000, 500000]],
+        labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1M'], [2500000, '2.5M'], [5000000, '5M'], [7500000, '7.5M', 'extra'], [10000001, '10M +']],
         cents: (amount) => Math.round(Math.max(0, amount - SEARCH_FREE) * SEARCH_CENTS),
         usages: [
           { name: 'Little: event or contact map', text: 'The map already shows the right place. Users search now and then, and find it after a few letters.', perSession: 1, action: 'finds the place after a few letters' },
@@ -326,38 +330,35 @@
     const price = (service, amount) => amount > service.last ? null : service.cents(amount);
     const total = (prices) => prices.includes(null) ? null : prices.reduce((sum, cents) => sum + cents, 0);
 
-    // The slider positions, the same for both tabs. They get coarser, so that small amounts are easy to choose too.
-    const POSITIONS = [];
-    for (const [end, distance] of [[1000000, 100000], [5000000, 500000], [10000000, 1000000], [50000000, 2500000], [150000000, 10000000]]) {
-      while ((POSITIONS.at(-1) ?? 0) < end) POSITIONS.push((POSITIONS.at(-1) ?? 0) + distance);
-    }
-    POSITIONS.push(150000001); // custom contract
-    const LAST_POSITION = POSITIONS.length - 1;
     const slider = element('requests');
     let current = 'tiles'; // the chosen tab
 
-    // Both charts share one scale. The square root keeps small prices visible.
+    // Each tab has its own amounts on the slider, but the bars of both show prices on the same scale.
+    // The square root keeps small prices visible.
     const highest = SERVICES.tiles.cents(SERVICES.tiles.last);
     for (const [id, service] of Object.entries(SERVICES)) {
-      service.bars = POSITIONS.map((amount, index) => {
+      service.positions = [];
+      for (const [end, distance] of service.ranges) {
+        while ((service.positions.at(-1) ?? 0) < end) service.positions.push((service.positions.at(-1) ?? 0) + distance);
+      }
+      service.positions.push(service.last + 1); // custom contract
+      service.bars = service.positions.map((amount) => {
         const bar = document.createElement('span');
         bar.style.height = `${Math.sqrt(service.cents(Math.min(amount, service.last)) / highest) * 100}%`;
         bar.classList.toggle('custom', amount > service.last);
-        // One striped bar is enough to show where the custom contract starts.
-        bar.classList.toggle('empty', (POSITIONS[index - 1] ?? 0) > service.last);
         return bar;
       });
+      element(`${id}-bars`).style.setProperty('--last', service.positions.length - 1);
       element(`${id}-bars`).append(...service.bars);
     }
-    slider.max = LAST_POSITION;
-    element('calculator').style.setProperty('--last', LAST_POSITION);
-    document.querySelector('.scale').append(...[
-      [100000, '100k'], [500000, '500k', 'extra'], [1000000, '1M'], [5000000, '5M'], [10000000, '10M'], [25000000, '25M'], [50000000, '50M'], [100000000, '100M', 'extra'], [150000001, '150M +']
-    ].map(([amount, textContent, className = '']) => {
-      const label = Object.assign(document.createElement('span'), { textContent, className });
-      label.style.setProperty('--position', POSITIONS.indexOf(amount) / LAST_POSITION);
-      return label;
-    }));
+
+    function drawScale({ positions, labels }) {
+      document.querySelector('.scale').replaceChildren(...labels.map(([amount, textContent, className = '']) => {
+        const label = Object.assign(document.createElement('span'), { textContent, className });
+        label.style.setProperty('--position', positions.indexOf(amount) / (positions.length - 1));
+        return label;
+      }));
+    }
 
     function render() {
       const service = SERVICES[current];
@@ -375,12 +376,12 @@
         element(`price-${id}`).textContent = `${service.unit}: ${priceText(price(service, perSession * count))}`;
       }
 
-      for (const [id, { amount, bars }] of Object.entries(SERVICES)) {
+      for (const [id, { amount, bars, positions }] of Object.entries(SERVICES)) {
         element(`price-${id}`).textContent = priceText(price(SERVICES[id], amount));
-        bars.forEach((bar, index) => bar.classList.toggle('on', POSITIONS[index] <= amount));
+        bars.forEach((bar, index) => bar.classList.toggle('on', positions[index] <= amount));
       }
       element('total-price').textContent = priceText(total(Object.values(SERVICES).map((each) => price(each, each.amount))));
-      slider.style.setProperty('--fill', `${slider.value / LAST_POSITION * 100}%`);
+      slider.style.setProperty('--fill', `${slider.value / slider.max * 100}%`);
       slider.setAttribute('aria-valuetext', `${amount} ${service.unit}: ${priceText(price(service, service.amount))}`);
     }
 
@@ -405,7 +406,9 @@
       element('amount-label').textContent = service.label;
       element('usage').replaceChildren(...service.usages.map(({ name }, index) => new Option(name, index)));
       element('usage').value = service.usage;
-      slider.value = POSITIONS.indexOf(service.amount);
+      slider.max = service.positions.length - 1;
+      slider.value = service.positions.indexOf(service.amount);
+      drawScale(service);
       // Only the part after # changes, so the map stays as it is.
       if (counterLoaded) counter.contentWindow.location.replace(counterUrl());
       render();
@@ -418,7 +421,7 @@
       showTab(current === 'tiles' ? 'searches' : 'tiles');
       element(`tab-${current}`).focus();
     });
-    slider.addEventListener('input', () => { SERVICES[current].amount = POSITIONS[slider.value]; render(); });
+    slider.addEventListener('input', () => { SERVICES[current].amount = SERVICES[current].positions[slider.value]; render(); });
     element('usage').addEventListener('change', ({ target }) => { SERVICES[current].usage = Number(target.value); render(); });
     showTab('tiles');
 
