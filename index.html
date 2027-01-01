@@ -257,7 +257,7 @@
     </div>
 
     <h2>Search requests compared to sessions</h2>
-    <p class="intro">What 100,000 search sessions cost, depending on how your users search.</p>
+    <p class="intro">What 100.000 search sessions cost, depending on how your users search.</p>
     <div class="scroll">
       <table id="sessions-table">
         <thead><tr><th scope="col">In one session, a user …</th><th scope="col">Search requests</th><th scope="col">Our price</th><th scope="col">Price per session*</th></tr></thead>
@@ -271,10 +271,10 @@
       <thead><tr><td></td><th scope="col">Map tiles</th><th scope="col">Geocoding</th></tr></thead>
       <tbody>
         <tr><th scope="row">We count</th><td>Tile requests</td><td>Search requests</td></tr>
-        <tr><th scope="row">Free every month</th><td>100,000</td><td id="sum-free"></td></tr>
-        <tr><th scope="row">After that</th><td>€7 up to 500,000, then €1.40 per 100,000</td><td id="sum-rate"></td></tr>
-        <tr><th scope="row">Billed</th><td>Per started 100,000</td><td>Per request, rounded down to full euros</td></tr>
-        <tr><th scope="row">Custom contract</th><td>Over 150,000,000</td><td id="sum-custom"></td></tr>
+        <tr><th scope="row">Free every month</th><td>100.000</td><td id="sum-free"></td></tr>
+        <tr><th scope="row">After that</th><td>€7 up to 500.000, then €1,40 per 100.000</td><td id="sum-rate"></td></tr>
+        <tr><th scope="row">Billed</th><td>Per started 100.000</td><td>Per request, rounded down to full euros</td></tr>
+        <tr><th scope="row">Custom contract</th><td>Over 150.000.000</td><td id="sum-custom"></td></tr>
       </tbody>
     </table>
 
@@ -284,8 +284,9 @@
   <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
   <script>
     const element = (id) => document.getElementById(id);
-    const number = (value) => value.toLocaleString('en');
-    const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toLocaleString('en', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
+    // European numbers: 100.000 and 1,5
+    const number = (value) => value.toLocaleString('de');
+    const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toLocaleString('de', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
     // Search requests above the free ones cost the same each.
     const SEARCH_FREE = 100000; // per month
@@ -436,7 +437,7 @@
       return row;
     }));
     element('sum-free').textContent = number(SEARCH_FREE);
-    element('sum-rate').textContent = `${priceText(SEARCH_CENTS * 100000)} per 100,000`;
+    element('sum-rate').textContent = `${priceText(SEARCH_CENTS * 100000)} per 100.000`;
     element('sum-custom').textContent = `Over ${number(SERVICES.searches.last)}`;
   </script>
 </body>

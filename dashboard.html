@@ -382,11 +382,12 @@
 
     const element = (id) => document.getElementById(id);
     const setText = (id, text) => { element(id).textContent = text; };
-    const number = (value) => value.toLocaleString('en');
+    // European numbers: 100.000 and 1,5
+    const number = (value) => value.toLocaleString('de');
     const plural = (count, one, many) => `${number(count)} ${count === 1 ? one : many}`;
     const tiles = (count) => plural(count, 'tile', 'tiles');
     const searches = (count) => plural(count, 'search', 'searches');
-    const megabytes = (bytes) => `${(bytes / 1e6).toLocaleString('en', { maximumFractionDigits: 1 })} MB`;
+    const megabytes = (bytes) => `${(bytes / 1e6).toLocaleString('de', { maximumFractionDigits: 1 })} MB`;
     const dateText = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     const dayText = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const timeText = (time) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -672,7 +673,7 @@
       setText('search-today', number(requests(midnight())));
       setText('search-yesterday', `Yesterday: ${number(requests(midnight(1), midnight()))}`);
       setText('found-month', number(places));
-      setText('found-average', places ? `${(requests(month) / places).toLocaleString('en', { maximumFractionDigits: 1 })} search requests per place on average` : '');
+      setText('found-average', places ? `${(requests(month) / places).toLocaleString('de', { maximumFractionDigits: 1 })} search requests per place on average` : '');
     }
 
     function renderSearches() {

@@ -164,7 +164,7 @@
 
     function renderTiles() {
       element('tile-count').textContent = count;
-      element('size').textContent = (bytes / 1e6).toFixed(1);
+      element('size').textContent = (bytes / 1e6).toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       element('moves').replaceChildren(...actions.map(({ name, tiles }) => createRow(name, `+${tiles}`)));
     }
 

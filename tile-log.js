@@ -124,7 +124,7 @@ function createHeatmap(options) {
 
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
   function showCount({ lngLat, features }) {
-    popup.setLngLat(lngLat).setText(`Loaded ${features[0].properties.sum.toLocaleString('en')}×`).addTo(map);
+    popup.setLngLat(lngLat).setText(`Loaded ${features[0].properties.sum.toLocaleString('de')}×`).addTo(map);
   }
   map.on('mousemove', 'heat', showCount);
   map.on('click', 'heat', showCount);

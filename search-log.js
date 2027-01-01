@@ -77,7 +77,7 @@ function createSearchMap(options, onSelect) {
   map.on('mousemove', 'places', ({ features }) => {
     const { name, count } = features[0].properties;
     map.getCanvas().style.cursor = 'pointer';
-    popup.setLngLat(features[0].geometry.coordinates).setText(`${name}: found ${count.toLocaleString('en')}×`).addTo(map);
+    popup.setLngLat(features[0].geometry.coordinates).setText(`${name}: found ${count.toLocaleString('de')}×`).addTo(map);
   });
   map.on('mouseleave', 'places', () => { map.getCanvas().style.cursor = ''; popup.remove(); });
   map.on('click', ({ point }) => {
