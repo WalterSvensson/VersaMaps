@@ -71,10 +71,8 @@
     #sessions [hidden] { display: none; }
     @media (max-width: 30rem) { #business-box #business { padding: 0.6rem 0.2rem; font-size: 0.82rem; } }
     #business-box { padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; color: #aaa; line-height: 1.45; }
-    #explanation { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; margin-bottom: 1.5rem; }
-    #explanation h3 { margin: 0 0 0.3rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
-    #explanation p { margin: 0; }
-    @media (max-width: 40rem) { #explanation { grid-template-columns: 1fr; } }
+    #explanation { max-width: 46rem; margin: 0 0 1.5rem; line-height: 1.55; }
+    #business-box label { display: block; margin-bottom: 0.6rem; color: #fff; font-weight: 600; }
     #business { display: block; box-sizing: border-box; width: 100%; padding: 0.6rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
     #business:focus-visible, #sessions input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     #business-text { margin: 0.6rem 0 1rem; }
@@ -224,19 +222,11 @@
       </li>
     </ul>
 
-    <h2 id="business-title">What business is your map for?</h2>
+    <h2 id="business-title">What a map for your users costs</h2>
     <div id="business-box">
-      <div id="explanation">
-        <div>
-          <h3>Tile requests</h3>
-          <p>A map is made of small square pieces, called tiles. Each tile that is loaded is one tile request.</p>
-        </div>
-        <div>
-          <h3>Tile requests per session</h3>
-          <p>A session is one visit of one user. The more they move and zoom the map, the more tiles it needs. Choose your business to see our estimate.</p>
-        </div>
-      </div>
-      <select id="business" aria-labelledby="business-title" autocomplete="off"></select>
+      <p id="explanation">The more your users scroll and zoom, the more map tiles are needed. We calculate in tile requests. Based on our experience, we give examples of typical usage types, from heavy usage for navigation apps to a static map for a single location.</p>
+      <label for="business">Please select your business type to see how many tile requests to expect per session (one visit of one user):</label>
+      <select id="business" autocomplete="off"></select>
       <p id="business-text"></p>
       <div id="sessions">
         <div>
