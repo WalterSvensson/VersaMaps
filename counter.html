@@ -22,10 +22,14 @@
       font-variant-numeric: tabular-nums;
     }
     .maplibregl-ctrl-top-left { z-index: 3; } /* search results above the other buttons */
-    /* The same colors as the tabs in index.html */
-    #tiles-panel { border: 3px solid #9d35ff; }
-    #searches-panel { right: 10px; left: auto; max-height: calc(100% - 140px); border: 3px solid #ff8a1f; } /* above the zoom buttons */
-    .versatiles-geocoder .versatiles-geocoder-input, .versatiles-geocoder .versatiles-geocoder-input:focus { border: 3px solid #ff8a1f; outline: none; }
+    /* The same colors as the tabs in index.html. The chosen counter has a thicker border. */
+    #tiles-panel { --color: #9d35ff; }
+    #searches-panel { --color: #ff8a1f; right: 10px; left: auto; max-height: calc(100% - 140px); } /* above the zoom buttons */
+    .panel { border: 2px solid var(--color); }
+    .panel.active { box-shadow: 0 0 0 4px var(--color); }
+    .versatiles-geocoder .versatiles-geocoder-input, .versatiles-geocoder .versatiles-geocoder-input:focus { border: 2px solid #ff8a1f; outline: none; }
+    .versatiles-geocoder.active .versatiles-geocoder-input { box-shadow: 0 0 0 4px #ff8a1f; }
+    .versatiles-geocoder.active .versatiles-geocoder-results { margin-top: 8px; }
     .panel output { display: block; font-size: 48px; font-weight: 700; line-height: 1; }
     .panel ul { margin: 10px 0; padding: 8px 0; border: solid #ddd; border-width: 1px 0; list-style: none; }
     .panel li { display: flex; justify-content: space-between; gap: 8px; }
@@ -51,9 +55,11 @@
     /* Without room next to each other, the count comes first and the search field below it,
        so that the results do not cover the count. */
     @media (max-width: 54rem) {
-      .maplibregl-ctrl-top-left .versatiles-geocoder { top: calc(var(--panel-height) + 20px); }
+      .maplibregl-ctrl-top-left .versatiles-geocoder { top: calc(var(--panel-height) + 24px); }
     }
     @media (max-width: 40rem) {
+      .panel { max-width: calc(50% - 16px); } /* both next to each other */
+      .panel:has(details[open]) { z-index: 2; max-width: 220px; }
       .maplibregl-ctrl-bottom-left { bottom: var(--attribution-height); } /* above the credits */
     }
   </style>
@@ -77,7 +83,7 @@
     <div id="error" role="alert" hidden>Some map tiles could not be loaded.</div>
   </div>
 
-  <div class="panel" id="searches-panel" hidden>
+  <div class="panel" id="searches-panel">
     <output id="request-count">0</output>
     search requests
     <details open>
@@ -293,18 +299,19 @@
 
     function showCounter() {
       const isSearch = location.hash === '#searches';
-      element('tiles-panel').hidden = isSearch;
-      element('searches-panel').hidden = !isSearch;
-      search.hidden = !isSearch;
+      element('tiles-panel').classList.toggle('active', !isSearch);
+      element('searches-panel').classList.toggle('active', isSearch);
+      search.classList.toggle('active', isSearch);
     }
     window.addEventListener('hashchange', showCounter);
     showCounter();
 
     const credits = document.querySelector('.maplibregl-ctrl-attrib');
     const observer = new ResizeObserver(() => {
-      document.body.style.setProperty('--panel-height', `${element('searches-panel').offsetHeight}px`);
+      document.body.style.setProperty('--panel-height', `${Math.max(element('tiles-panel').offsetHeight, element('searches-panel').offsetHeight)}px`);
       document.body.style.setProperty('--attribution-height', `${credits.offsetHeight + 10}px`);
     });
+    observer.observe(element('tiles-panel'));
     observer.observe(element('searches-panel'));
     observer.observe(credits);
 
