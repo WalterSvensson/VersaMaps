@@ -428,6 +428,12 @@
     });
     slider.addEventListener('input', () => { SERVICES[current].amount = SERVICES[current].positions[slider.value]; render(); });
     element('usage').addEventListener('change', ({ target }) => { SERVICES[current].usage = Number(target.value); render(); });
+    // The user clicked a counter or the search bar in the map.
+    window.addEventListener('message', ({ source, data }) => {
+      if (source !== counter.contentWindow) return;
+      const id = data?.chosenCounter;
+      if (Object.hasOwn(SERVICES, id) && id !== current) showTab(id);
+    });
     showTab('tiles');
 
     // ---- Comparison to sessions, and summary ----

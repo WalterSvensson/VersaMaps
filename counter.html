@@ -304,6 +304,16 @@
       search.classList.toggle('active', isSearch);
     }
     window.addEventListener('hashchange', showCounter);
+
+    // Using a counter or the search bar chooses it. index.html then changes to the same tab.
+    function choose(id) {
+      if (location.hash === `#${id}`) return;
+      location.replace(`#${id}`);
+      if (parent !== window) parent.postMessage({ chosenCounter: id }, '*');
+    }
+    element('tiles-panel').addEventListener('click', () => choose('tiles'), true);
+    element('searches-panel').addEventListener('click', () => choose('searches'), true);
+    for (const type of ['click', 'focusin']) search.addEventListener(type, () => choose('searches'), true);
     showCounter();
 
     const credits = document.querySelector('.maplibregl-ctrl-attrib');
