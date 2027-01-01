@@ -118,10 +118,6 @@
     .cards h3 { margin: 0 0 0.5rem; color: #fff; font-size: 1.1rem; font-weight: 600; }
     .cards p { margin: 0; color: #aaa; font-size: 0.95rem; line-height: 1.5; }
 
-    .totals { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-    .totals div { padding: 1rem 1.25rem; border-radius: 6px; background: #1b1b1f; color: #aaa; }
-    .totals strong { display: block; color: #fff; font-weight: 600; margin: 0.3rem 0 0.1rem; font-size: 1.6rem; }
-    .totals .price { margin: 0.75rem 0 0; color: #ccc; }
 
     .counter { display: block; box-sizing: border-box; width: 100%; height: 460px; margin-top: 1.5rem; border: 0; border-radius: 8px; background: #0b1a2a; }
 
@@ -210,10 +206,6 @@
         </div>
         <input id="requests" type="range" min="0" autocomplete="off">
         <div class="scale" aria-hidden="true"></div>
-        <div class="totals">
-          <div>1,000 sessions <strong id="amount-thousand"></strong> <span id="price-thousand"></span></div>
-          <div>100,000 sessions <strong id="amount-large"></strong> <span id="price-large"></span></div>
-        </div>
         <p class="more">The numbers per session are rough estimates for one user. Count the real ones here:</p>
         <!-- One map for both tabs. The low height makes it use its small panel. -->
         <iframe class="counter" id="counter" src="counter.html#tiles" title="Map that counts tiles and searches" loading="lazy"></iframe>
@@ -371,11 +363,6 @@
       element('amount').textContent = amount;
       element('per-session').textContent = `${number(perSession)} ${perSession === 1 ? service.unit.slice(0, -1) : service.unit} per session`;
       element('sessions').textContent = `${isCustom ? 'More than' : 'Enough for about'} ${number(sessions)} sessions per month`;
-      for (const [id, count] of [['thousand', 1000], ['large', 100000]]) {
-        element(`amount-${id}`).textContent = number(perSession * count);
-        element(`price-${id}`).textContent = `${service.unit}: ${priceText(price(service, perSession * count))}`;
-      }
-
       for (const [id, { amount, bars, positions }] of Object.entries(SERVICES)) {
         element(`price-${id}`).textContent = priceText(price(SERVICES[id], amount));
         bars.forEach((bar, index) => bar.classList.toggle('on', positions[index] <= amount));
