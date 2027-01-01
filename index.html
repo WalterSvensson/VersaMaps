@@ -79,11 +79,18 @@
     #tab-searches { --color: #ff8a1f; }
     #tabs [aria-selected=true] { border-color: var(--color); background: #34343b; color: #fff; font-weight: 600; }
     #tabs button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    #usage-label { display: block; margin-top: 1.5rem; color: #aaa; }
-    #usage { display: block; box-sizing: border-box; width: 100%; margin-top: 0.5rem; padding: 0.75rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
+    #usage { display: block; box-sizing: border-box; width: 100%; margin: 0.5rem 0 0.6rem; padding: 0.75rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
     #usage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    #usage-text { min-height: 2.6em; margin: 0.6rem 0 1.25rem; color: #aaa; }
-    .result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+    .result { display: grid; grid-template-columns: 1fr 12.5rem; gap: 1rem 2rem; margin-top: 1.5rem; }
+    #session-box { padding: 1rem; border: 1px solid #4a4a52; border-radius: 8px; background: #2d2d33; color: #aaa; font-size: 0.9rem; line-height: 1.45; }
+    #session-box #sessions-text { margin: 0.8rem 0 0.3rem; color: #fff; font-size: 1rem; }
+    #sessions { font-size: 1.5rem; font-weight: 600; }
+    #total { grid-column: 2; grid-row: 1 / span 2; }
+    @media (max-width: 60rem) { #usage-text { min-height: 2.9em; } } /* two lines, so that the slider stays in place */
+    @media (max-width: 48rem) {
+      .result { grid-template-columns: 1fr; }
+      #total { grid-column: 1; grid-row: auto; }
+    }
     .result p { margin: 0; color: #aaa; }
     .result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
     .result small { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
@@ -205,14 +212,16 @@
         <button id="tab-searches" type="button" role="tab" aria-controls="tab-content" aria-selected="false" tabindex="-1">Searches</button>
       </div>
       <div id="tab-content" role="tabpanel" aria-labelledby="tab-tiles">
-        <label id="usage-label"><span id="usage-title"></span>
-          <select id="usage" autocomplete="off"></select>
-        </label>
-        <p id="usage-text"></p>
         <div class="result">
-          <p><label for="requests" id="amount-label"></label> <strong id="amount"></strong>
-            <small><span id="per-session"></span><br><span id="sessions"></span></small></p>
-          <p role="status">Total price per month <strong id="total-price"></strong>
+          <p><label for="requests" id="amount-label"></label> <strong id="amount"></strong></p>
+          <div id="session-box">
+            <label for="usage" id="usage-title"></label>
+            <select id="usage" autocomplete="off"></select>
+            <p id="usage-text"></p>
+            <p id="sessions-text"><span id="sessions-about"></span> <b id="sessions"></b> sessions per month</p>
+            <p>A session is one visit of one user. We estimate <span id="per-session"></span> for it.</p>
+          </div>
+          <p id="total" role="status">Total price per month <strong id="total-price"></strong>
             <small>Map tiles: <span id="price-tiles"></span><br>Searches: <span id="price-searches"></span></small></p>
         </div>
         <div id="chart" aria-hidden="true">
@@ -221,7 +230,7 @@
         </div>
         <input id="requests" type="range" min="0" autocomplete="off">
         <div class="scale" aria-hidden="true"></div>
-        <p class="more">The numbers per session are rough estimates for one user. Count the real ones here:</p>
+        <p class="more">Count the real requests of a session yourself:</p>
         <!-- One map for both tabs. The low height makes it use its small panel. -->
         <iframe class="counter" id="counter" src="counter.html#tiles" title="Map that counts tiles and searches" allow="fullscreen" loading="lazy"></iframe>
       </div>
@@ -379,8 +388,9 @@
 
       element('usage-text').textContent = text;
       element('amount').textContent = amount;
-      element('per-session').textContent = `${number(perSession)} ${perSession === 1 ? service.unit.slice(0, -1) : service.unit} per session`;
-      element('sessions').textContent = `${isCustom ? 'More than' : 'Enough for about'} ${number(sessions)} sessions per month`;
+      element('per-session').textContent = `${number(perSession)} ${perSession === 1 ? service.unit.slice(0, -1) : service.unit}`;
+      element('sessions-about').textContent = isCustom ? 'More than' : 'Enough for about';
+      element('sessions').textContent = number(sessions);
       for (const [id, { amount, bars, positions }] of Object.entries(SERVICES)) {
         element(`price-${id}`).textContent = priceText(price(SERVICES[id], amount));
         bars.forEach((bar, index) => bar.classList.toggle('on', positions[index] <= amount));
