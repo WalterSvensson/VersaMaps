@@ -634,7 +634,7 @@
         const max = heatmap?.show(counts) ?? 0;
         setText('legend-max', max > 1 ? `${number(max)}×` : '');
       },
-      onShowAll() { if (demo) heatmap?.map.flyTo(GERMANY); }
+      onShowAll() { heatmap?.fit(); }
     });
     element('ramp').style.background = HEAT_GRADIENT;
 
@@ -801,7 +801,7 @@
       tileTimeline.reset();
       searchTimeline.reset();
       load();
-      if (demo) heatmap?.map.jumpTo(GERMANY);
+      if (heatmap && !heatmap.fit({ animate: false })) heatmap.map.jumpTo(GERMANY);
       setFocus(null);
     }
     element('delete-searches').addEventListener('click', () => {
@@ -829,8 +829,9 @@
       }
       scrollTo(0, 0);
       if (current.id === 'analysis' && !heatmap) { // loads map tiles, so only when needed
-        heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true, ...(demo && GERMANY) });
+        heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true, ...GERMANY });
         tileTimeline.render();
+        heatmap.fit({ animate: false });
       }
       if (current.id === 'geocoding') {
         searchMap ??= createSearchMap({ container: 'search-map', cooperativeGestures: true, ...GERMANY }, (key) => {
