@@ -82,6 +82,9 @@
     #sessions input { display: block; box-sizing: border-box; width: 100%; max-width: 10rem; margin-bottom: 0.3rem; padding: 0.3rem 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; font-size: 1.3rem; font-weight: 600; }
     #sessions [aria-invalid=true] { border-color: #ff6b6b; }
     #sessions p { margin: 0.4rem 0 0; font-size: 0.9rem; }
+    /* Room for the longest text, so that the slider stays in place. */
+    @media (max-width: 48rem) { #sessions p { min-height: 4.35em; } }
+    @media (max-width: 30rem) { #sessions p { min-height: 7.25em; } }
     #sessions b { color: #fff; font-weight: 600; }
     .calculator { --thumb: 32px; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
     .calculator.tiles { --accent: #9d35ff; }
@@ -102,6 +105,8 @@
     }
     .result p { margin: 0; color: #aaa; }
     .result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
+    /* "Custom contract" stays on one line, so that the slider stays in place. */
+    @media (min-width: 48.01rem) { #total-price.custom { font-size: 1.5rem; line-height: 3.6rem; white-space: nowrap; } }
     .result small { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
 
     #chart { position: relative; height: 180px; margin-top: 1rem; }
@@ -308,7 +313,7 @@
       <tbody>
         <tr><th scope="row">We count</th><td>Tile requests</td><td>Search requests</td></tr>
         <tr><th scope="row">Free every month</th><td>100.000</td><td id="sum-free"></td></tr>
-        <tr><th scope="row">After that</th><td>€7 up to 500.000, then €1,40 per 100.000</td><td id="sum-rate"></td></tr>
+        <tr><th scope="row">After that</th><td>7€ up to 500.000, then 1,40€ per 100.000</td><td id="sum-rate"></td></tr>
         <tr><th scope="row">Billed</th><td>Per started 100.000</td><td>Per request, rounded down to full euros</td></tr>
         <tr><th scope="row">Custom contract</th><td>Over 150.000.000</td><td id="sum-custom"></td></tr>
       </tbody>
@@ -322,7 +327,7 @@
     const element = (id) => document.getElementById(id);
     // European numbers: 100.000 and 1,5
     const number = (value) => value.toLocaleString('de');
-    const priceText = (cents) => cents === null ? 'Custom contract' : `€${(cents / 100).toLocaleString('de', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
+    const priceText = (cents) => cents === null ? 'Custom contract' : `${(cents / 100).toLocaleString('de', { minimumFractionDigits: cents % 100 ? 2 : 0 })}€`;
 
     // Search requests above the free ones cost the same each.
     const SEARCH_FREE = 100000; // per month
@@ -426,7 +431,9 @@
         element(`price-${id}`).textContent = priceText(price(SERVICES[id], amount));
         bars.forEach((bar, index) => bar.classList.toggle('on', positions[index] <= amount));
       }
-      element('total-price').textContent = priceText(total(Object.values(SERVICES).map((each) => price(each, each.amount))));
+      const totalPrice = total(Object.values(SERVICES).map((each) => price(each, each.amount)));
+      element('total-price').textContent = priceText(totalPrice);
+      element('total-price').classList.toggle('custom', totalPrice === null);
       slider.style.setProperty('--fill', `${slider.value / slider.max * 100}%`);
       slider.setAttribute('aria-valuetext', `${amount} ${service.unit}: ${priceText(price(service, service.amount))}`);
     }
