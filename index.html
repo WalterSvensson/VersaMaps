@@ -54,8 +54,8 @@
     h2 { margin: 5rem 0 1.25rem; color: #fff; font-weight: 600; text-align: center; }
     #pricing { margin-top: 4rem; scroll-margin-top: 1.5rem; }
     #plans {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
-      margin: 0; padding: 0; list-style: none;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+      max-width: 36rem; margin: 0 auto; padding: 0; list-style: none;
     }
     #plans li { overflow: hidden; padding-bottom: 1rem; border-radius: 8px; background: #26262b; }
     #plans svg {
@@ -64,8 +64,8 @@
     }
     #plans h3 { margin: 0.9rem 1rem 0; color: #fff; font-size: 1.1rem; font-weight: 600; }
     #plans p { margin: 0.3rem 1rem 0; color: #aaa; font-size: 0.875rem; line-height: 1.45; }
-    @media (max-width: 56rem) { #plans { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 30rem) { #plans { grid-template-columns: 1fr; } }
+    #plans .selected { box-shadow: 0 0 0 3px #9d35ff; }
+    #plans .selected p { color: #fff; }
 
     .intro { margin: -0.75rem 0 1.5rem; color: #aaa; text-align: center; }
     #sessions [hidden] { display: none; }
@@ -195,23 +195,12 @@
 
     <div id="pricing"></div>
     <ul id="plans" aria-label="Plans">
-      <li>
-        <svg viewBox="0 0 100 102" aria-hidden="true">
-          <path fill="#b9cf35" d="M50 5 90 28 50 51 10 28z"/><path fill="#93a813" d="M10 28 50 51V97L10 74z"/><path fill="#5f7000" d="M90 28V74L50 97V51z"/>
-        </svg>
-        <h3>VersaFree</h3>
-      </li>
-      <li>
+      <li class="selected" aria-current="true">
         <svg viewBox="0 0 100 102" aria-hidden="true">
           <path fill="#b566ff" d="M50 5 90 28 50 51 10 28z"/><path fill="#9d35ff" d="M10 28 50 51V97L10 74z"/><path fill="#6b0075" d="M90 28V74L50 97V51z"/>
         </svg>
         <h3>VersaCore</h3>
-      </li>
-      <li>
-        <svg viewBox="0 0 100 102" aria-hidden="true">
-          <path fill="#3a3a40" d="M50 5 90 28 50 51 10 28z"/><path fill="#111" d="M10 28 50 51V97L10 74z"/><path fill="#000" d="M90 28V74L50 97V51z"/>
-        </svg>
-        <h3>VersaBlack</h3>
+        <p>Selected for all prices below</p>
       </li>
       <li>
         <svg viewBox="0 0 100 102" aria-hidden="true">
