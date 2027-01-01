@@ -32,6 +32,12 @@
     nav div a:hover { opacity: 1; }
     nav .button { padding: 0.45rem 1rem; border-radius: 6px; background: #8a24ea; font-weight: 600; opacity: 1; transition: background 0.1s; }
     nav .button:hover { background: #9d35ff; }
+    nav div a { white-space: nowrap; }
+    @media (max-width: 30rem) {
+      nav { padding: 0 12px; font-size: 0.875rem; }
+      nav div { gap: 0.7rem; }
+      nav .button { padding: 0.45rem 0.6rem; }
+    }
 
     main { flex: 1; box-sizing: border-box; width: min(60rem, 90%); margin: 0 auto; padding: 1rem 0 5rem; }
 
@@ -144,7 +150,7 @@
   <header>
     <nav aria-label="Main navigation">
       <a href="#" aria-label="VersaMaps, top of page"><img src="versatiles.svg" alt=""></a>
-      <div><a href="#pricing">Pricing</a> <a class="button" href="dashboard.html">Dashboard</a></div>
+      <div><a href="#pricing">Pricing</a> <a href="#get">Get VersaMaps</a> <a class="button" href="dashboard.html">Dashboard</a></div>
     </nav>
   </header>
 
