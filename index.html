@@ -96,7 +96,8 @@
     .bars .custom { background: repeating-linear-gradient(45deg, var(--off) 0 2px, #26262b 2px 5px); }
     .bars .custom.on { background: repeating-linear-gradient(45deg, var(--color) 0 2px, #26262b 2px 5px); }
     #tiles-bars { --color: #9d35ff; --off: #4b3364; }
-    #searches-bars { --color: #ff8a1f; --off: #7a5330; } /* lower, so always in front */
+    #searches-bars { --color: #ff8a1f; --off: #7a5330; }
+    .tiles #searches-bars, .searches #tiles-bars { display: none; }
 
     .calculator input { display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; appearance: none; -webkit-appearance: none; }
     .calculator input:focus { outline: none; }
@@ -338,15 +339,14 @@
     const slider = element('requests');
     let current = 'tiles'; // the chosen tab
 
-    // Each tab has its own amounts on the slider, but the bars of both show prices on the same scale.
-    // The square root keeps small prices visible.
-    const highest = SERVICES.tiles.cents(SERVICES.tiles.last);
+    // Each tab has its own amounts and bars. The square root keeps small prices visible.
     for (const [id, service] of Object.entries(SERVICES)) {
       service.positions = [];
       for (const [end, distance] of service.ranges) {
         while ((service.positions.at(-1) ?? 0) < end) service.positions.push((service.positions.at(-1) ?? 0) + distance);
       }
       service.positions.push(service.last + 1); // custom contract
+      const highest = service.cents(service.last);
       service.bars = service.positions.map((amount) => {
         const bar = document.createElement('span');
         bar.style.height = `${Math.sqrt(service.cents(Math.min(amount, service.last)) / highest) * 100}%`;
