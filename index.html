@@ -225,7 +225,7 @@
           <div class="value">
             <strong id="tiles-number"></strong>
             <input id="tiles-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="tiles-unit">
-            <span class="unit">tr/s</span>
+            <span class="unit">TR/S</span>
           </div>
           <span id="tiles-unit">tile requests per session</span>
           <p id="tiles-sessions"></p>
@@ -234,7 +234,7 @@
           <div class="value">
             <strong id="searches-number"></strong>
             <input id="searches-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="searches-unit">
-            <span class="unit">sr/s</span>
+            <span class="unit">SR/S</span>
           </div>
           <span id="searches-unit">search requests per session</span>
           <p id="searches-sessions"></p>
@@ -314,11 +314,11 @@
     <table id="summary-table">
       <thead><tr><td></td><th scope="col">Map tiles</th><th scope="col">Geocoding</th></tr></thead>
       <tbody>
-        <tr><th scope="row">We count</th><td>Tile requests (tr)</td><td>Search requests (sr)</td></tr>
-        <tr><th scope="row">Free every month</th><td>100.000 tr</td><td id="sum-free"></td></tr>
-        <tr><th scope="row">After that</th><td>7€ up to 500.000 tr, then 1,40€ per 100.000 tr</td><td id="sum-rate"></td></tr>
-        <tr><th scope="row">Billed</th><td>Per started 100.000 tr</td><td>Per request, rounded down to full euros</td></tr>
-        <tr><th scope="row">Custom contract</th><td>Over 150.000.000 tr</td><td id="sum-custom"></td></tr>
+        <tr><th scope="row">We count</th><td>Tile requests (TR)</td><td>Search requests (SR)</td></tr>
+        <tr><th scope="row">Free every month</th><td>100.000 TR</td><td id="sum-free"></td></tr>
+        <tr><th scope="row">After that</th><td>7€ up to 500.000 TR, then 1,40€ per 100.000 TR</td><td id="sum-rate"></td></tr>
+        <tr><th scope="row">Billed</th><td>Per started 100.000 TR</td><td>Per request, rounded down to full euros</td></tr>
+        <tr><th scope="row">Custom contract</th><td>Over 150.000.000 TR</td><td id="sum-custom"></td></tr>
       </tbody>
     </table>
 
@@ -350,7 +350,7 @@
     const SERVICES = {
       tiles: {
         unit: 'tile requests',
-        short: 'tr',
+        short: 'TR',
         label: 'Tile requests per month',
         last: 150000000, // above, there is a custom contract
         // The slider positions, as [end, distance]. They get coarser, so that small amounts are easy to choose too.
@@ -365,7 +365,7 @@
       },
       searches: {
         unit: 'search requests',
-        short: 'sr',
+        short: 'SR',
         label: 'Search requests per month',
         last: 10000000,
         ranges: [[500000, 50000], [1000000, 100000], [10000000, 1000000]],
@@ -553,9 +553,9 @@
       row.append(...[perSession, sessionsPrice(perSession), sessionsPrice(searchTypes[1].perSession)].map((textContent) => Object.assign(document.createElement('td'), { textContent })));
       return row;
     }));
-    element('sum-free').textContent = `${number(SEARCH_FREE)} sr`;
-    element('sum-rate').textContent = `${priceText(SEARCH_CENTS * 100000)} per 100.000 sr`;
-    element('sum-custom').textContent = `Over ${number(SERVICES.searches.last)} sr`;
+    element('sum-free').textContent = `${number(SEARCH_FREE)} SR`;
+    element('sum-rate').textContent = `${priceText(SEARCH_CENTS * 100000)} per 100.000 SR`;
+    element('sum-custom').textContent = `Over ${number(SERVICES.searches.last)} SR`;
   </script>
 </body>
 </html>
