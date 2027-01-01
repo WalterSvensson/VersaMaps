@@ -742,20 +742,25 @@
       focus = value;
       renderSearches();
       if (!searchMap) return;
-      const places = found.filter(isInFocus);
       if (focus?.type === 'place') { // the map is already there
         const box = element('words');
         const word = box.querySelector('button:not(.dim)');
         if (word) box.scrollTop += word.getBoundingClientRect().top - box.getBoundingClientRect().top;
         return;
       }
-      if (!places.length || (!focus && demo)) {
-        searchMap.map.flyTo(GERMANY);
-        return;
+      fitSearches();
+    }
+
+    // Moves the map so that all shown places are visible, or those of the chosen word.
+    function fitSearches(options) {
+      const sums = new Map();
+      for (const search of found.filter(isInFocus)) {
+        const key = placeKey(search);
+        const point = [search.longitude, search.latitude];
+        sums.set(key, { southWest: point, northEast: point, sum: (sums.get(key)?.sum ?? 0) + 1 });
       }
-      const bounds = new maplibregl.LngLatBounds();
-      for (const { longitude, latitude } of places) bounds.extend([longitude, latitude]);
-      searchMap.map.fitBounds(bounds, { padding: 50, maxZoom: 10 });
+      if (sums.size) fitMap(searchMap.map, [...sums.values()], { padding: 40, maxZoom: 10, ...options });
+      else searchMap.map.jumpTo(GERMANY);
     }
 
     element('words').addEventListener('click', ({ target }) => {
@@ -795,14 +800,23 @@
       searchTimeline.update(searchLog.searches);
     }
 
+    // Sections whose map has to be moved to its data. That only works while the map is visible.
+    const unfitted = new Set(['analysis', 'geocoding']);
+    function fitVisibleMap() {
+      const id = currentSection();
+      if (!unfitted.delete(id)) return;
+      if (id === 'analysis' && !heatmap.fit({ animate: false })) heatmap.map.jumpTo(GERMANY);
+      if (id === 'geocoding') fitSearches({ animate: false });
+    }
+
     function setDemo(value) {
       demo = value;
       focus = null;
       tileTimeline.reset();
       searchTimeline.reset();
       load();
-      if (heatmap && !heatmap.fit({ animate: false })) heatmap.map.jumpTo(GERMANY);
-      setFocus(null);
+      unfitted.add('analysis').add('geocoding');
+      fitVisibleMap();
     }
     element('delete-searches').addEventListener('click', () => {
       if (!confirm('Delete your own log of all searches? This cannot be undone.')) return;
@@ -831,7 +845,6 @@
       if (current.id === 'analysis' && !heatmap) { // loads map tiles, so only when needed
         heatmap = createHeatmap({ container: 'heatmap', cooperativeGestures: true, ...GERMANY });
         tileTimeline.render();
-        heatmap.fit({ animate: false });
       }
       if (current.id === 'geocoding') {
         searchMap ??= createSearchMap({ container: 'search-map', cooperativeGestures: true, ...GERMANY }, (key) => {
@@ -840,6 +853,9 @@
         });
         renderSearches();
       }
+      heatmap?.map.resize();
+      searchMap?.map.resize();
+      fitVisibleMap();
       renderMessage();
     }
 

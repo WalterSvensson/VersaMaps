@@ -78,6 +78,24 @@ function toFeature({ z, x, y, sum }, max) {
   };
 }
 
+// Moves a map so that all boxes { southWest, northEast, sum } are visible.
+function fitMap(map, boxes, options) {
+  const bounds = new maplibregl.LngLatBounds();
+  for (const { southWest, northEast } of boxes) bounds.extend(southWest).extend(northEast);
+  if (bounds.getEast() - bounds.getWest() <= 120) {
+    map.fitBounds(bounds, options);
+  } else {
+    // Data all over the world: show the whole globe, with the most loaded place in the middle.
+    const { clientWidth, clientHeight } = map.getContainer();
+    const { southWest, northEast } = boxes.reduce((best, box) => box.sum > best.sum ? box : best);
+    map.easeTo({
+      center: [(southWest[0] + northEast[0]) / 2, (southWest[1] + northEast[1]) / 2],
+      zoom: Math.log2(0.9 * Math.min(clientWidth, clientHeight) * Math.PI / 512), // 512 pixels is the way around the globe at zoom 0
+      ...options
+    });
+  }
+}
+
 // Creates a grey map with the heatmap on top. show(counts) draws the counts and returns the highest sum.
 // fit() moves the map so that all drawn data is visible. It returns false if there is none.
 function createHeatmap(options) {
@@ -128,20 +146,7 @@ function createHeatmap(options) {
         const [southWest, , northEast] = geometry.coordinates[0];
         return { southWest, northEast, sum: properties.sum };
       });
-      const bounds = new maplibregl.LngLatBounds();
-      for (const { southWest, northEast } of boxes) bounds.extend(southWest).extend(northEast);
-      if (bounds.getEast() - bounds.getWest() <= 120) {
-        map.fitBounds(bounds, { padding: 30, maxZoom: 14, ...options });
-      } else {
-        // Data all over the world: show the whole globe, with the most loaded place in the middle.
-        const { clientWidth, clientHeight } = map.getContainer();
-        const { southWest, northEast } = boxes.reduce((best, box) => box.sum > best.sum ? box : best);
-        map.easeTo({
-          center: [(southWest[0] + northEast[0]) / 2, (southWest[1] + northEast[1]) / 2],
-          zoom: Math.log2(0.9 * Math.min(clientWidth, clientHeight) * Math.PI / 512), // 512 pixels is the way around the globe at zoom 0
-          ...options
-        });
-      }
+      fitMap(map, boxes, { padding: 30, maxZoom: 14, ...options });
       return true;
     }
   };
