@@ -320,8 +320,8 @@
         label: 'Search requests per month',
         title: 'How much do your users search?',
         last: 10000000,
-        ranges: [[500000, 50000], [1000000, 100000], [5000000, 250000], [10000000, 500000]],
-        labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1M'], [2500000, '2.5M'], [5000000, '5M'], [7500000, '7.5M', 'extra'], [10000001, '10M +']],
+        ranges: [[500000, 50000], [1000000, 100000], [10000000, 1000000]],
+        labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1M'], [3000000, '3M', 'extra'], [5000000, '5M'], [7000000, '7M', 'extra'], [10000001, '10M +']],
         cents: (amount) => Math.floor(Math.max(0, amount - SEARCH_FREE) * SEARCH_CENTS / 100) * 100, // full euros, rounded down
         usages: [
           { name: 'Little: event or contact map', text: 'The map already shows the right place. Users search now and then, and find it after a few letters.', perSession: 1, action: 'finds the place after a few letters' },
