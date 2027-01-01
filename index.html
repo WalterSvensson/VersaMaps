@@ -79,15 +79,14 @@
     #tab-searches { --color: #ff8a1f; }
     #tabs [aria-selected=true] { border-color: var(--color); background: #34343b; color: #fff; font-weight: 600; }
     #tabs button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    #usage { display: block; box-sizing: border-box; width: 100%; margin: 0.5rem 0 0.6rem; padding: 0.75rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
+    #usage { display: block; box-sizing: border-box; width: 100%; margin: 0.4rem 0; padding: 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
     #usage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .result { display: grid; grid-template-columns: 1fr 12.5rem; gap: 1rem 2rem; margin-top: 1.5rem; }
-    #session-box { box-sizing: border-box; max-width: 27rem; padding: 1rem; border: 1px solid #4a4a52; border-radius: 8px; background: #2d2d33; color: #aaa; font-size: 0.9rem; line-height: 1.45; }
-    #session-box #sessions-text { margin: 0.8rem 0 0.3rem; color: #fff; font-size: 1rem; }
-    #sessions { font-size: 1.5rem; font-weight: 600; }
+    #session-box { box-sizing: border-box; max-width: 25rem; padding: 0.7rem 0.9rem; border: 1px solid #4a4a52; border-radius: 8px; background: #2d2d33; color: #aaa; font-size: 0.9rem; line-height: 1.45; }
+    #session-box #sessions-text { margin: 0.3rem 0 0; color: #fff; font-size: 1rem; }
+    #sessions { font-size: 1.3rem; font-weight: 600; }
     #total { grid-column: 2; grid-row: 1 / span 2; }
     #usage-title { color: #fff; font-size: 1.1rem; font-weight: 600; }
-    #usage-text { min-height: 2.9em; } /* two lines, so that the slider stays in place */
     @media (max-width: 48rem) {
       .result { grid-template-columns: 1fr; }
       #total { grid-column: 1; grid-row: auto; }
@@ -96,7 +95,9 @@
     .result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
     .result small { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
 
-    #chart { position: relative; height: 180px; margin-top: 2rem; }
+    #chart { position: relative; height: 180px; margin-top: 1rem; pointer-events: none; }
+    /* The first bars are low, so the box fits above them. */
+    @media (min-width: 60rem) { #chart { margin-top: -3.5rem; } }
     /* The distance at both sides puts the middle of each bar above the slider position it belongs to. */
     .bars { --side: calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)); position: absolute; top: 0; right: var(--side); bottom: 0; left: var(--side); display: flex; align-items: flex-end; }
     .bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid #26262b; border-radius: 4px 4px 0 0; background: var(--off); }
@@ -220,7 +221,7 @@
             <select id="usage" autocomplete="off"></select>
             <p id="usage-text"></p>
             <p id="sessions-text"><span id="sessions-about"></span> <b id="sessions"></b> sessions per month</p>
-            <p>A session is one visit of one user. We estimate <span id="per-session"></span> for it.</p>
+            <p>Our estimate: <span id="per-session"></span> per session (one visit)</p>
           </div>
           <p id="total" role="status">Total price per month <strong id="total-price"></strong>
             <small>Map tiles: <span id="price-tiles"></span><br>Searches: <span id="price-searches"></span></small></p>
@@ -321,10 +322,10 @@
           return steps <= 1 ? 0 : 700 + Math.max(0, steps - 5) * 140;
         },
         usages: [
-          { name: 'Static map', text: 'Users look at one place and hardly move the map, for example on a contact page.', perSession: 15 },
-          { name: 'Store locator or weather map', text: 'Users zoom in and drag the map around a little.', perSession: 300 },
-          { name: 'Delivery tracker', text: 'The map keeps zooming and moving along with the delivery.', perSession: 1000 },
-          { name: 'Navigation or map exploration', text: 'Users move through the map for a long time, at many zoom levels.', perSession: 3000 }
+          { name: 'Static map', text: 'Users hardly move the map.', perSession: 15 },
+          { name: 'Store locator or weather map', text: 'Users zoom in and drag the map a little.', perSession: 300 },
+          { name: 'Delivery tracker', text: 'The map moves along with the delivery.', perSession: 1000 },
+          { name: 'Navigation or map exploration', text: 'Users explore the map for a long time.', perSession: 3000 }
         ],
         usage: 1, // chosen at the start
         amount: 1000000
@@ -337,9 +338,9 @@
         labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1 Mio.'], [3000000, '3 Mio.', 'extra'], [5000000, '5 Mio.'], [7000000, '7 Mio.', 'extra'], [10000001, '10+ Mio.']],
         cents: (amount) => Math.floor(Math.max(0, amount - SEARCH_FREE) * SEARCH_CENTS / 100) * 100, // full euros, rounded down
         usages: [
-          { name: 'Little: event or contact map', text: 'The map already shows the right place. Users search now and then, and find it after a few letters.', perSession: 1, action: 'finds the place after a few letters' },
+          { name: 'Little: event or contact map', text: 'Users find the place after a few letters.', perSession: 1, action: 'finds the place after a few letters' },
           { name: 'Medium: store locator', text: 'Users type in their town or address once.', perSession: 4, action: 'searches for one place (typical)' },
-          { name: 'Heavy: trip or delivery planner', text: 'Users search for several places, one after another.', perSession: 12, action: 'searches for three places' }
+          { name: 'Heavy: trip or delivery planner', text: 'Users search for several places.', perSession: 12, action: 'searches for three places' }
         ],
         usage: 1,
         amount: 300000
