@@ -43,6 +43,7 @@
     #search-list b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #error { margin-top: 8px; color: #900; }
     #background { display: block; margin: 0; padding: 6px 8px; border: 0; border-radius: 4px; background: #fff; color: #222; font: inherit; cursor: pointer; }
+    .maplibregl-ctrl-bottom-left { display: flex; align-items: flex-end; } /* map type and full screen next to each other */
     /* Small screens show only the count. The rest opens on demand. */
     @media (max-width: 54rem), (max-height: 30rem) {
       .panel { width: auto; max-width: 220px; padding: 8px 10px; font-size: 12px; }
@@ -249,6 +250,8 @@
     });
     const backgroundControl = Object.assign(document.createElement('div'), { className: 'maplibregl-ctrl maplibregl-ctrl-group' });
     backgroundControl.append(background);
+    // The whole page, so that the counters stay visible. iPhones do not allow full screen for pages.
+    if (document.fullscreenEnabled) map.addControl(new maplibregl.FullscreenControl({ container: document.documentElement }), 'bottom-left');
     map.addControl({ onAdd: () => backgroundControl, onRemove: () => backgroundControl.remove() }, 'bottom-left');
 
     let startZoom;
