@@ -68,6 +68,21 @@
     @media (max-width: 30rem) { #plans { grid-template-columns: 1fr; } }
 
     .intro { margin: -0.75rem 0 1.5rem; color: #aaa; text-align: center; }
+    #sessions [hidden] { display: none; }
+    @media (max-width: 30rem) { #business-box #business { padding: 0.6rem 0.3rem; font-size: 0.85rem; } }
+    #business-box { box-sizing: border-box; max-width: 40rem; margin: 0 auto; padding: clamp(1rem, 4vw, 1.5rem); border-radius: 8px; background: #26262b; color: #aaa; line-height: 1.45; }
+    #business { display: block; box-sizing: border-box; width: 100%; padding: 0.6rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
+    #business:focus-visible, #sessions input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    #business-text { margin: 0.6rem 0 1rem; }
+    #sessions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    #sessions > div { padding-left: 0.9rem; border-left: 4px solid var(--color); }
+    #sessions > :first-child { --color: #9d35ff; }
+    #sessions > :last-child { --color: #ff8a1f; }
+    #sessions strong { display: block; color: #fff; font-size: 1.8rem; font-weight: 600; line-height: 1.3; }
+    #sessions input { display: block; box-sizing: border-box; width: 100%; max-width: 10rem; margin-bottom: 0.3rem; padding: 0.3rem 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; font-size: 1.3rem; font-weight: 600; }
+    #sessions [aria-invalid=true] { border-color: #ff6b6b; }
+    #sessions p { margin: 0.4rem 0 0; font-size: 0.9rem; }
+    #sessions b { color: #fff; font-weight: 600; }
     .calculator { --thumb: 32px; padding: clamp(1rem, 4vw, 2rem); border-radius: 8px; background: #26262b; }
     .calculator.tiles { --accent: #9d35ff; }
     .calculator.searches { --accent: #ff8a1f; }
@@ -79,25 +94,17 @@
     #tab-searches { --color: #ff8a1f; }
     #tabs [aria-selected=true] { border-color: var(--color); background: #34343b; color: #fff; font-weight: 600; }
     #tabs button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    #usage { display: block; box-sizing: border-box; width: 100%; margin: 0.4rem 0; padding: 0.5rem; border: 1px solid #666; border-radius: 6px; background: #34343b; color: #fff; font: inherit; }
-    #usage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .result { display: grid; grid-template-columns: 1fr 12.5rem; gap: 1rem 2rem; margin-top: 1.5rem; }
-    #session-box { box-sizing: border-box; max-width: 25rem; padding: 0.7rem 0.9rem; border: 1px solid #4a4a52; border-radius: 8px; background: #2d2d33; color: #aaa; font-size: 0.9rem; line-height: 1.45; }
-    #session-box #sessions-text { margin: 0.3rem 0 0; color: #fff; font-size: 1rem; }
-    #sessions { font-size: 1.3rem; font-weight: 600; }
-    #total { grid-column: 2; grid-row: 1 / span 2; }
-    #usage-title { color: #fff; font-size: 1.1rem; font-weight: 600; }
+    #total { grid-column: 2; }
     @media (max-width: 48rem) {
       .result { grid-template-columns: 1fr; }
-      #total { grid-column: 1; grid-row: auto; }
+      #total { grid-column: 1; }
     }
     .result p { margin: 0; color: #aaa; }
     .result strong { display: block; color: #fff; font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; line-height: 1.2; }
     .result small { display: block; margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
 
-    #chart { position: relative; height: 180px; margin-top: 1rem; pointer-events: none; }
-    /* The first bars are low, so the box fits above them. */
-    @media (min-width: 60rem) { #chart { margin-top: -3.5rem; } }
+    #chart { position: relative; height: 180px; margin-top: 1rem; }
     /* The distance at both sides puts the middle of each bar above the slider position it belongs to. */
     .bars { --side: calc(var(--thumb) * (0.5 + 0.5 / var(--last)) - 50% / var(--last)); position: absolute; top: 0; right: var(--side); bottom: 0; left: var(--side); display: flex; align-items: flex-end; }
     .bars span { flex: 1; box-sizing: border-box; min-height: 3px; border-right: 2px solid #26262b; border-radius: 4px 4px 0 0; background: var(--off); }
@@ -206,6 +213,27 @@
       </li>
     </ul>
 
+    <h2 id="business-title">What business is your map for?</h2>
+    <p class="intro">A session is one visit of one user. The numbers are our estimates.</p>
+    <div id="business-box">
+      <select id="business" aria-labelledby="business-title" autocomplete="off"></select>
+      <p id="business-text"></p>
+      <div id="sessions">
+        <div>
+          <strong id="tiles-number"></strong>
+          <input id="tiles-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="tiles-unit">
+          <span id="tiles-unit">tile requests per session</span>
+          <p id="tiles-sessions"></p>
+        </div>
+        <div>
+          <strong id="searches-number"></strong>
+          <input id="searches-input" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="searches-unit">
+          <span id="searches-unit">search requests per session</span>
+          <p id="searches-sessions"></p>
+        </div>
+      </div>
+    </div>
+
     <h2>What would you pay?</h2>
     <p class="intro">Set the amount of map tiles and of searches. You pay the sum of both.</p>
     <div class="calculator tiles" id="calculator">
@@ -216,13 +244,6 @@
       <div id="tab-content" role="tabpanel" aria-labelledby="tab-tiles">
         <div class="result">
           <p><label for="requests" id="amount-label"></label> <strong id="amount"></strong></p>
-          <div id="session-box">
-            <label for="usage" id="usage-title">What business is your map for?</label>
-            <select id="usage" autocomplete="off"></select>
-            <p id="usage-text"></p>
-            <p id="sessions-text"><span id="sessions-about"></span> <b id="sessions"></b> sessions per month</p>
-            <p>Our estimate: <span id="per-session"></span> per session (one visit)</p>
-          </div>
           <p id="total" role="status">Total price per month <strong id="total-price"></strong>
             <small>Map tiles: <span id="price-tiles"></span><br>Searches: <span id="price-searches"></span></small></p>
         </div>
@@ -307,7 +328,17 @@
     const SEARCH_FREE = 100000; // per month
     const SEARCH_CENTS = 0.005; // per search request
 
-    // Both tabs of the calculator. A session is one visit of one user, and its requests are estimates.
+    // The requests per session are estimates.
+    const BUSINESSES = [
+      { name: 'Navigation or map exploration (heavy usage)', text: 'Users explore the map for a long time and search for several places.', tiles: 3000, searches: 12 },
+      { name: 'Store locator or weather map (medium usage)', text: 'Users search for one place and drag the map a little.', tiles: 300, searches: 4 },
+      { name: 'Event or contact map (little usage)', text: 'Users hardly move the map and find the place after a few letters.', tiles: 50, searches: 1 },
+      { name: 'Single store (static map, no searches)', text: 'Users see where your store is. They cannot move the map.', tiles: 15, searches: 0, isStatic: true },
+      { name: 'Custom (enter your own values)', text: 'Enter how many requests one session of your map needs.', tiles: 300, searches: 4, isCustom: true }
+    ];
+    let business = BUSINESSES[1];
+
+    // Both tabs of the calculator.
     const SERVICES = {
       tiles: {
         unit: 'tile requests',
@@ -321,13 +352,6 @@
           const steps = Math.ceil(amount / 100000);
           return steps <= 1 ? 0 : 700 + Math.max(0, steps - 5) * 140;
         },
-        usages: [
-          { name: 'Static map', text: 'Users hardly move the map.', perSession: 15 },
-          { name: 'Store locator or weather map', text: 'Users zoom in and drag the map a little.', perSession: 300 },
-          { name: 'Delivery tracker', text: 'The map moves along with the delivery.', perSession: 1000 },
-          { name: 'Navigation or map exploration', text: 'Users explore the map for a long time.', perSession: 3000 }
-        ],
-        usage: 1, // chosen at the start
         amount: 1000000
       },
       searches: {
@@ -337,12 +361,6 @@
         ranges: [[500000, 50000], [1000000, 100000], [10000000, 1000000]],
         labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1 Mio.'], [3000000, '3 Mio.', 'extra'], [5000000, '5 Mio.'], [7000000, '7 Mio.', 'extra'], [10000001, '10+ Mio.']],
         cents: (amount) => Math.floor(Math.max(0, amount - SEARCH_FREE) * SEARCH_CENTS / 100) * 100, // full euros, rounded down
-        usages: [
-          { name: 'Little: event or contact map', text: 'Users find the place after a few letters.', perSession: 1, action: 'finds the place after a few letters' },
-          { name: 'Medium: store locator', text: 'Users type in their town or address once.', perSession: 4, action: 'searches for one place (typical)' },
-          { name: 'Heavy: trip or delivery planner', text: 'Users search for several places.', perSession: 12, action: 'searches for three places' }
-        ],
-        usage: 1,
         amount: 300000
       }
     };
@@ -379,18 +397,31 @@
       }));
     }
 
+    // How many sessions the amounts of the calculator are enough for
+    function renderSessions() {
+      for (const [id, { unit, amount, last }] of Object.entries(SERVICES)) {
+        const perSession = business[id];
+        const isCustom = amount > last;
+        const sessions = element(`${id}-sessions`);
+        element(`${id}-number`).textContent = number(perSession);
+        if (!perSession) {
+          sessions.textContent = `No ${unit}, no costs.`;
+          continue;
+        }
+        const count = Number((Math.min(amount, last) / perSession).toPrecision(2));
+        sessions.replaceChildren(
+          `${isCustom ? 'Over ' : ''}${shortNumber(Math.min(amount, last))} are enough for ${isCustom ? 'more than' : 'about'} `,
+          Object.assign(document.createElement('b'), { textContent: `${number(count)} sessions` }), ' per month.');
+      }
+    }
+
     function render() {
       const service = SERVICES[current];
-      const { perSession, text } = service.usages[service.usage];
       const isCustom = service.amount > service.last;
       const amount = isCustom ? `Over ${shortNumber(service.last)}` : shortNumber(service.amount);
-      const sessions = Number((Math.min(service.amount, service.last) / perSession).toPrecision(2));
 
-      element('usage-text').textContent = text;
       element('amount').textContent = amount;
-      element('per-session').textContent = `${number(perSession)} ${perSession === 1 ? service.unit.slice(0, -1) : service.unit}`;
-      element('sessions-about').textContent = isCustom ? 'More than' : 'Enough for about';
-      element('sessions').textContent = number(sessions);
+      renderSessions();
       for (const [id, { amount, bars, positions }] of Object.entries(SERVICES)) {
         element(`price-${id}`).textContent = priceText(price(SERVICES[id], amount));
         bars.forEach((bar, index) => bar.classList.toggle('on', positions[index] <= amount));
@@ -402,11 +433,60 @@
 
     const counter = element('counter');
     let counterLoaded = false;
-    const counterUrl = () => new URL(`counter.html#${current}`, location).href;
+    const counterUrl = () => new URL(`counter.html#${current}${business.isStatic ? '-static' : ''}`, location).href;
+    // Only the part after # changes, so the map stays as it is.
+    function updateCounter() {
+      if (counterLoaded) counter.contentWindow.location.replace(counterUrl());
+    }
     counter.addEventListener('load', () => {
       counterLoaded = true;
-      counter.contentWindow.location.replace(counterUrl());
+      updateCounter();
     });
+
+    let searchesBefore = null; // the amount of searches before a map without searches was chosen
+    function chooseBusiness(value) {
+      business = value;
+      const { searches } = SERVICES;
+      if (business.isStatic) {
+        searchesBefore = searches.amount;
+        searches.amount = searches.positions[0]; // the lowest amount is free
+      } else if (searchesBefore !== null) {
+        if (searches.amount === searches.positions[0]) searches.amount = searchesBefore;
+        searchesBefore = null;
+      }
+      element('business-text').textContent = business.text;
+      for (const id of Object.keys(SERVICES)) {
+        element(`${id}-number`).hidden = Boolean(business.isCustom);
+        element(`${id}-input`).hidden = !business.isCustom;
+      }
+      showTab(current);
+    }
+
+    // Reads 1.000 and 1000 as one thousand, and both 2,5 and 2.5 as two and a half.
+    function parseNumber(text) {
+      const plain = text.trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+      return /^\d+(\.\d+)?$/.test(plain) && Number(plain) <= 1000000 ? Number(plain) : null;
+    }
+    for (const id of Object.keys(SERVICES)) {
+      const input = element(`${id}-input`);
+      const custom = BUSINESSES.find(({ isCustom }) => isCustom);
+      input.value = number(custom[id]);
+      input.addEventListener('input', () => {
+        const value = parseNumber(input.value);
+        input.setAttribute('aria-invalid', value === null);
+        if (value === null) return;
+        custom[id] = value;
+        renderSessions();
+      });
+      // Leaving the field shows the number that is used.
+      input.addEventListener('change', () => {
+        input.value = number(custom[id]);
+        input.setAttribute('aria-invalid', false);
+      });
+    }
+    element('business').append(...BUSINESSES.map(({ name }, index) => new Option(name, index)));
+    element('business').value = BUSINESSES.indexOf(business);
+    element('business').addEventListener('change', ({ target }) => chooseBusiness(BUSINESSES[target.value]));
 
     function showTab(id) {
       current = id;
@@ -418,13 +498,10 @@
         element(`tab-${each}`).tabIndex = each === id ? 0 : -1;
       }
       element('amount-label').textContent = service.label;
-      element('usage').replaceChildren(...service.usages.map(({ name }, index) => new Option(name, index)));
-      element('usage').value = service.usage;
       slider.max = service.positions.length - 1;
       slider.value = service.positions.indexOf(service.amount);
       drawScale(service);
-      // Only the part after # changes, so the map stays as it is.
-      if (counterLoaded) counter.contentWindow.location.replace(counterUrl());
+      updateCounter();
       render();
     }
 
@@ -436,18 +513,21 @@
       element(`tab-${current}`).focus();
     });
     slider.addEventListener('input', () => { SERVICES[current].amount = SERVICES[current].positions[slider.value]; render(); });
-    element('usage').addEventListener('change', ({ target }) => { SERVICES[current].usage = Number(target.value); render(); });
     // The user clicked a counter or the search bar in the map.
     window.addEventListener('message', ({ source, data }) => {
       if (source !== counter.contentWindow) return;
       const id = data?.chosenCounter;
       if (Object.hasOwn(SERVICES, id) && id !== current) showTab(id);
     });
-    showTab('tiles');
+    chooseBusiness(business);
 
     // ---- Comparison to sessions, and summary ----
 
-    const searchTypes = SERVICES.searches.usages;
+    const searchTypes = [
+      { action: 'finds the place after a few letters', perSession: 1 },
+      { action: 'searches for one place (typical)', perSession: 4 },
+      { action: 'searches for three places', perSession: 12 }
+    ];
     const sessionsPrice = (requests) => priceText(requests * 100000 * SEARCH_CENTS);
     document.querySelector('#sessions-table tbody').append(...searchTypes.map(({ action, perSession }) => {
       const row = document.createElement('tr');

@@ -44,6 +44,9 @@
     #error { margin-top: 8px; color: #900; }
     #background { display: block; margin: 0; padding: 6px 8px; border: 0; border-radius: 4px; background: #fff; color: #222; font: inherit; cursor: pointer; }
     .maplibregl-ctrl-bottom-left { display: flex; align-items: flex-end; } /* map type and full screen next to each other */
+    #static-info { position: absolute; top: 50%; left: 50%; z-index: 1; box-sizing: border-box; width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 8px 14px; border-radius: 6px; background: #000b; color: #fff; text-align: center; transform: translate(-50%, -50%); pointer-events: none; }
+    .static [inert] { filter: grayscale(1) opacity(0.6); }
+    .static .maplibregl-canvas-container { cursor: default; }
     /* Small screens show only the count. The rest opens on demand. */
     @media (max-width: 54rem), (max-height: 30rem) {
       .panel { width: auto; max-width: 220px; padding: 8px 10px; font-size: 12px; }
@@ -67,6 +70,8 @@
 </head>
 <body>
   <div id="map"></div>
+
+  <p id="static-info" role="status" hidden>Static (select a different map business to move)</p>
 
   <div class="panel" id="tiles-panel">
     <output id="tile-count">0</output>
@@ -300,8 +305,26 @@
 
     // ---- Choice of the counter ----
 
+    // #tiles-static and #searches-static show a map that the user cannot move.
+    const MOVES = ['scrollZoom', 'boxZoom', 'dragRotate', 'dragPan', 'keyboard', 'doubleClickZoom', 'touchZoomRotate', 'touchPitch', 'cooperativeGestures'];
+    let isStatic = false;
+    function setStatic(value) {
+      if (value === isStatic) return;
+      isStatic = value;
+      if (isStatic) map.stop();
+      for (const move of MOVES) {
+        if (move === 'cooperativeGestures' && window === window.top) continue;
+        map[move][isStatic ? 'disable' : 'enable']();
+      }
+      document.body.classList.toggle('static', isStatic);
+      element('static-info').hidden = !isStatic;
+      for (const box of document.querySelectorAll('.panel, .maplibregl-ctrl:not(.maplibregl-ctrl-attrib)')) box.inert = isStatic;
+    }
+
     function showCounter() {
-      const isSearch = location.hash === '#searches';
+      const [id, type] = location.hash.slice(1).split('-');
+      const isSearch = id === 'searches';
+      setStatic(type === 'static');
       element('tiles-panel').classList.toggle('active', !isSearch);
       element('searches-panel').classList.toggle('active', isSearch);
       search.classList.toggle('active', isSearch);
@@ -310,7 +333,7 @@
 
     // Using a counter or the search bar chooses it. index.html then changes to the same tab.
     function choose(id) {
-      if (location.hash === `#${id}`) return;
+      if (isStatic || location.hash === `#${id}`) return;
       location.replace(`#${id}`);
       if (parent !== window) parent.postMessage({ chosenCounter: id }, '*');
     }
