@@ -133,6 +133,10 @@
     #summary-table thead th { color: #fff; font-size: 1.1rem; font-weight: 600; }
     #summary-table tbody th { color: #aaa; }
 
+    #get { display: block; margin: 4rem auto 0; padding: 1rem 2.5rem; border: 0; border-radius: 8px; background: #8a24ea; color: #fff; font: inherit; font-size: 1.3rem; font-weight: 600; cursor: pointer; transition: background 0.1s; }
+    #get:hover { background: #9d35ff; }
+    #get:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
     footer { padding: 2rem; border-top: 1px solid #444; color: #999; font-size: 0.85rem; text-align: center; }
   </style>
 </head>
@@ -266,6 +270,8 @@
         <tr><th scope="row">Custom contract</th><td>Over 150,000,000</td><td id="sum-custom"></td></tr>
       </tbody>
     </table>
+
+    <button id="get" type="button" title="Coming soon">Get VersaMaps</button> <!-- does nothing yet -->
   </main>
 
   <footer>VersaMaps is based on <a href="https://versatiles.org">VersaTiles</a></footer>
