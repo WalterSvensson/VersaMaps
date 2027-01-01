@@ -428,7 +428,7 @@
         }
         const count = Number((Math.min(amount, last) / perSession).toPrecision(2));
         sessions.replaceChildren(
-          `${isCustom ? 'Over ' : ''}${shortNumber(Math.min(amount, last))} are enough for ${isCustom ? 'over' : 'about'} `,
+          `${isCustom ? `${last / 1000000}+ Mio.` : shortNumber(amount)} are enough for ${isCustom ? 'over' : 'about'} `,
           Object.assign(document.createElement('b'), { textContent: `${shortNumber(count)} sessions` }), ' per month.');
       }
     }
