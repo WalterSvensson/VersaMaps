@@ -108,12 +108,16 @@
     .calculator input:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 2px; }
     .calculator input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 2px; }
     .scale { position: relative; height: 1.7rem; color: #aaa; font-size: 0.875rem; }
-    .scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); padding-top: 0.6rem; transform: translateX(-50%); }
+    .scale span { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--position)); padding-top: 0.6rem; transform: translateX(-50%); text-align: center; white-space: nowrap; }
     .scale span::before { content: ''; position: absolute; top: 0; left: 50%; height: 0.45rem; border-left: 2px solid var(--accent); }
     .scale span:last-child { right: 0; left: auto; transform: none; }
     .scale span:last-child::before { right: calc(var(--thumb) / 2); left: auto; }
-    @media (max-width: 48rem) { .scale .extra { display: none; } }
-    @media (max-width: 30rem) { .scale { font-size: 0.75rem; } }
+    @media (max-width: 48rem) {
+      .scale { height: 2.9rem; }
+      .scale span { width: min-content; white-space: normal; } /* "Mio." below the number */
+      .scale .extra { display: none; }
+    }
+    @media (max-width: 30rem) { .scale { height: 2.7rem; font-size: 0.75rem; } }
 
     table { width: 100%; margin-top: 1rem; border-collapse: collapse; }
     th, td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #444; text-align: left; font-weight: 400; }
@@ -301,7 +305,7 @@
         last: 150000000, // above, there is a custom contract
         // The slider positions, as [end, distance]. They get coarser, so that small amounts are easy to choose too.
         ranges: [[1000000, 100000], [10000000, 1000000], [20000000, 2000000], [50000000, 5000000], [150000000, 10000000]],
-        labels: [[100000, '100k'], [500000, '500k', 'extra'], [1000000, '1M'], [5000000, '5M'], [10000000, '10M'], [25000000, '25M'], [50000000, '50M'], [100000000, '100M', 'extra'], [150000001, '150M +']],
+        labels: [[100000, '100k'], [500000, '500k', 'extra'], [1000000, '1 Mio.'], [5000000, '5 Mio.', 'extra'], [10000000, '10 Mio.'], [25000000, '25 Mio.'], [50000000, '50 Mio.'], [100000000, '100 Mio.', 'extra'], [150000001, '150+ Mio.']],
         // Prices go up in steps of 100,000 tile requests.
         cents(amount) {
           const steps = Math.ceil(amount / 100000);
@@ -322,7 +326,7 @@
         title: 'How much do your users search?',
         last: 10000000,
         ranges: [[500000, 50000], [1000000, 100000], [10000000, 1000000]],
-        labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1M'], [3000000, '3M', 'extra'], [5000000, '5M'], [7000000, '7M', 'extra'], [10000001, '10M +']],
+        labels: [[50000, '50k'], [250000, '250k', 'extra'], [500000, '500k'], [1000000, '1 Mio.'], [3000000, '3 Mio.', 'extra'], [5000000, '5 Mio.'], [7000000, '7 Mio.', 'extra'], [10000001, '10+ Mio.']],
         cents: (amount) => Math.floor(Math.max(0, amount - SEARCH_FREE) * SEARCH_CENTS / 100) * 100, // full euros, rounded down
         usages: [
           { name: 'Little: event or contact map', text: 'The map already shows the right place. Users search now and then, and find it after a few letters.', perSession: 1, action: 'finds the place after a few letters' },
