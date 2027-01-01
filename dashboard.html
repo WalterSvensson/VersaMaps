@@ -759,7 +759,7 @@
         const point = [search.longitude, search.latitude];
         sums.set(key, { southWest: point, northEast: point, sum: (sums.get(key)?.sum ?? 0) + 1 });
       }
-      if (sums.size) fitMap(searchMap.map, [...sums.values()], { padding: 40, maxZoom: 10, ...options });
+      if (sums.size) fitMap(searchMap.map, [...sums.values()], { padding: { top: 40, right: 40, bottom: 85, left: 40 }, maxZoom: 10, ...options });
       else searchMap.map.jumpTo(GERMANY);
     }
 
